@@ -1,3 +1,4 @@
+import { STEPS } from '../../data/letters.js';
 import { CARDS } from '../../data/similar.js';
 
 export const ROUND_SIZE = 10;
@@ -37,6 +38,13 @@ export const GAMES = [
   },
 ];
 
+export const LEARN = {
+  id: 'hangul',
+  href: '#/hangul',
+  title: 'Learn Hangul',
+  blurb: `Learn to read Korean letters from zero, in ${STEPS.length} short steps.`,
+};
+
 export const TOOLS = [
   {
     id: 'sentence-check',
@@ -52,4 +60,4 @@ export const TOOLS = [
   },
 ];
 
-export const entry = (id) => [...GAMES, ...TOOLS].find((item) => item.id === id);
+export const entry = (id) => [...GAMES, LEARN, ...TOOLS].find((item) => item.id === id);

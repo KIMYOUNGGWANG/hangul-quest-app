@@ -3,6 +3,7 @@ import { icon } from './icons.js';
 
 const VOICE_WAIT_MS = 1500;
 const RATE = 0.85;
+const NO_VOICE = 'Listening is off: this device has no Korean voice.';
 
 const supported = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 let lookup = null;
@@ -45,15 +46,23 @@ function speak(text, voice, button) {
   speechSynthesis.speak(utterance);
 }
 
-// A Listen button for `getText()`. It appears only once a Korean voice is found; otherwise a short note takes its place.
-export function listenControl(getText) {
+// Says that listening is off, only when there is no Korean voice. For screens with many Listen buttons and one note.
+export function voiceNote() {
+  const slot = h('div', {});
+  koreanVoice().then((voice) => !voice && slot.append(h('p', { class: 'hint' }, NO_VOICE)));
+  return slot;
+}
+
+// A Listen button for `getText()`. It appears only once a Korean voice is found; otherwise a short note takes its place,
+// unless `quiet`. For lists, `label` names each button for screen readers and leaves only the icon.
+export function listenControl(getText, { quiet = false, label = null } = {}) {
   const slot = h('div', { class: 'listen' });
   koreanVoice().then((voice) => {
     if (!voice) {
-      slot.append(h('p', { class: 'hint' }, 'Listening is off: this device has no Korean voice.'));
+      if (!quiet) slot.append(h('p', { class: 'hint' }, NO_VOICE));
       return;
     }
-    const button = h('button', { class: 'btn btn--small', type: 'button', onclick: () => speak(getText(), voice, button) }, icon('speaker'), 'Listen');
+    const button = h('button', { class: 'btn btn--small', type: 'button', 'aria-label': label, onclick: () => speak(getText(), voice, button) }, icon('speaker'), !label && 'Listen');
     slot.append(button);
   });
   return slot;

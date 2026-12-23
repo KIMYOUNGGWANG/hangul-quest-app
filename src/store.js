@@ -47,6 +47,7 @@ export const BADGES = [
   { id: 'sound-sleuth', name: 'Sound Sleuth', glyph: '소리', how: 'Get 30 right in Sound Detective.', target: 30, count: correctIn('sound-detective') },
   { id: 'polite-pro', name: 'Polite Pro', glyph: '높임', how: 'Get 30 right in Politeness Ladder.', target: 30, count: correctIn('politeness-ladder') },
   { id: 'nuance-ninja', name: 'Nuance Ninja', glyph: '뉘앙스', how: 'Get 20 right in Nuance Cards quizzes.', target: 20, count: correctIn('nuance-cards') },
+  { id: 'hangul-reader', name: 'Hangul Reader', glyph: '한글', how: 'Get 40 right in Learn Hangul.', target: 40, count: correctIn('hangul') },
   { id: 'second-try', name: 'Second Try', glyph: '복습', how: 'Get 20 right in Review.', target: 20, count: correctIn(REVIEW) },
   { id: 'level-5', name: 'Level 5', glyph: '레벨5', how: 'Reach level 5.', target: 5, count: (state) => state.level },
 ];
@@ -134,6 +135,7 @@ function read() {
     correct: tally(saved.correct),
     best: tally(saved.best),
     mastered: ids(saved.mastered),
+    hangul: ids(saved.hangul),
     badges: ids(saved.badges),
     review: schedule(saved.review),
   };
@@ -168,6 +170,12 @@ export function markMastered(cardId) {
   commit((state) => {
     if (!state.mastered.includes(cardId)) state.mastered.push(cardId);
     state.best['nuance-cards'] = state.mastered.length;
+  });
+}
+
+export function finishStep(stepId) {
+  commit((state) => {
+    if (!state.hangul.includes(stepId)) state.hangul.push(stepId);
   });
 }
 

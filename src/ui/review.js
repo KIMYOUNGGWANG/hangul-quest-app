@@ -1,5 +1,6 @@
 import { dueKeys } from '../engine/review.js';
 import { REVIEW, dropReviews, getState } from '../store.js';
+import { recall as recallLetter } from './hangul.js';
 import { recall as recallCard } from './nuance-cards.js';
 import { recall as recallParticle } from './particle-rush.js';
 import { recall as recallSituation } from './politeness-ladder.js';
@@ -17,6 +18,7 @@ const SOURCES = {
   'particle-rush': { recall: recallParticle },
   'sound-detective': { recall: recallSound, task: 'Pick how this is really pronounced.' },
   'politeness-ladder': { recall: recallSituation, task: 'Pick the form that fits the situation.' },
+  hangul: { recall: recallLetter, task: 'Pick how this is read.' },
   'nuance-cards': { recall: recallCard, task: 'Pick what fits the blank.' },
 };
 

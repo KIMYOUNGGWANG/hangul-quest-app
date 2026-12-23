@@ -1443,6 +1443,34 @@ main {
   margin-top: var(--space-3);
 }
 
+/* ---------- Learn Hangul ---------- */
+
+.feedback .listen {
+  justify-content: flex-start;
+}
+
+.letter {
+  display: grid;
+  grid-template-columns: var(--space-7) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.letter__ko {
+  color: var(--accent);
+  font: var(--w-black) var(--text-2xl) / var(--lh-ko) var(--font-ko);
+  text-align: center;
+}
+
+.letter__sound {
+  font: var(--w-black) var(--text-lg) / var(--lh-snug) var(--font-display);
+}
+
+.letter__hint {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
 /* ---------- Tools ---------- */
 
 .tool {

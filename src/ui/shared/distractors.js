@@ -1,4 +1,5 @@
 import { compose, decompose, isHangulSyllable } from '../../engine/hangul.js';
+import { FINAL_SOUNDS, VOWEL_SOUNDS, soundOf } from '../../engine/romanize.js';
 import { shuffle } from './random.js';
 
 const INITIALS = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
@@ -148,4 +149,29 @@ export function soundOptions(text, { output, rules }) {
     if (wrong.length === 3) break;
   }
   return shuffle([output, ...wrong]);
+}
+
+const BASIC = { initial: 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ', medial: 'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ', final: 'ㄱㄴㄷㄹㅁㅂㅇ' };
+
+// Vowels that most speakers no longer tell apart, so neither may be offered as a wrong answer for the other.
+const MERGED = ['ㅐㅔ', 'ㅒㅖ', 'ㅙㅚㅞ'];
+
+const isVowel = (letter) => letter in VOWEL_SOUNDS;
+const merged = (a, b) => MERGED.some((group) => group.includes(a) && group.includes(b));
+
+// The syllable with one part swapped, so every letter in it has to be read.
+function swapped(parts, slot) {
+  const same = (jamo) => (slot === 'final' ? FINAL_SOUNDS[jamo] === FINAL_SOUNDS[parts.final] : jamo === parts[slot]);
+  return shuffle([...BASIC[slot]].filter((jamo) => !same(jamo)).map((jamo) => compose({ ...parts, [slot]: jamo })));
+}
+
+// How a letter or syllable is read, plus three wrong readings, shuffled. `letters` are the ones taught in the same step.
+export function readingOptions(text, letters) {
+  const parts = decompose(text);
+  const wrong = parts
+    ? parts.final
+      ? [...swapped(parts, 'final').slice(0, 2), swapped(parts, 'medial')[0]]
+      : [...swapped(parts, 'medial').slice(0, 2), swapped(parts, 'initial')[0]]
+    : shuffle(letters.filter((letter) => letter !== text && isVowel(letter) === isVowel(text) && !merged(letter, text))).slice(0, 3);
+  return shuffle([text, ...wrong].map(soundOf));
 }

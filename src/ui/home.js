@@ -1,3 +1,4 @@
+import { STEPS } from '../data/letters.js';
 import { NOUNS } from '../data/nouns.js';
 import { PRON_ITEMS } from '../data/pronounce-items.js';
 import { CARDS } from '../data/similar.js';
@@ -8,7 +9,7 @@ import { pronounce } from '../engine/pronounce.js';
 import { dueKeys } from '../engine/review.js';
 import { getState, isPersistent } from '../store.js';
 import { h } from './shared/dom.js';
-import { GAMES, TOOLS } from './shared/games.js';
+import { GAMES, LEARN, TOOLS } from './shared/games.js';
 import { pick } from './shared/random.js';
 import { count, goalMeter, levelMeter, streakFact, waitingFact } from './shared/widgets.js';
 
@@ -42,6 +43,7 @@ const SAMPLES = {
     return [word, h('del', {}, wrong), ` → ${word}`, h('ins', {}, right)];
   },
   review: () => '다시 한번',
+  hangul: () => 'ㄱ + ㅏ = 가',
   'pron-lab': () => {
     const { text } = short(PRON_ITEMS, (item) => item.text, 2);
     return `${text} → [${pronounce(text).output}]`;
@@ -65,9 +67,13 @@ export function mount(main) {
   const state = getState();
   const due = dueKeys(state.review, state.todayDate).length;
   const waiting = due === 0 && Object.keys(state.review).length > 0;
+  const steps = state.hangul.length;
+  // Shown first to newcomers and to anyone partway through; everyone else finds it under Tools.
+  const learning = steps < STEPS.length && (state.xp === 0 || (state.correct[LEARN.id] ?? 0) > 0);
+  const learnTile = (feature) => tile(LEARN, [`${steps} of ${STEPS.length} steps finished`], feature);
   const gameTiles = GAMES.map((game, index) => {
     const best = state.best[game.id] ?? 0;
-    return tile(game, best > 0 ? [game.format, `Best: ${game.best(best)}`] : [game.format], due === 0 && index === 0);
+    return tile(game, best > 0 ? [game.format, `Best: ${game.best(best)}`] : [game.format], due === 0 && !learning && index === 0);
   });
 
   main.append(
@@ -84,8 +90,9 @@ export function mount(main) {
         'div',
         { class: 'home__play' },
         due > 0 && section('Due today', [tile(REVIEW_TILE, [count(due, 'question')], true)]),
+        learning && section(steps > 0 ? 'Keep learning to read' : 'Can’t read Hangul yet?', [learnTile(due === 0)]),
         section('Games', gameTiles),
-        section('Tools', TOOLS.map((tool) => tile(tool, [], false))),
+        section('Tools', [...TOOLS.map((tool) => tile(tool, [], false)), !learning && learnTile(false)]),
         h(
           'footer',
           { class: 'home__foot' },

@@ -9,6 +9,7 @@ const ROUTES = [
   [/^\/sound-detective$/, () => import('./ui/sound-detective.js')],
   [/^\/politeness-ladder$/, () => import('./ui/politeness-ladder.js')],
   [/^\/nuance-cards(?:\/([\w-]+))?(?:\/(quiz))?$/, () => import('./ui/nuance-cards.js')],
+  [/^\/hangul(?:\/([\w-]+))?(?:\/(quiz))?$/, () => import('./ui/hangul.js')],
   [/^\/review$/, () => import('./ui/review.js')],
   [/^\/sentence-check$/, () => import('./ui/sentence-check.js')],
   [/^\/pron-lab$/, () => import('./ui/pron-lab.js')],
