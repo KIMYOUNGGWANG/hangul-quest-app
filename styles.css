@@ -818,6 +818,27 @@ main {
   font-size: var(--text-sm);
 }
 
+.note__body {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.note__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-bottom: var(--edge);
+}
+
+.home__today {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.home__today .screen-head {
+  margin-bottom: 0;
+}
+
 .tiles {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -954,6 +975,15 @@ main {
   max-width: var(--measure);
   padding-left: var(--space-5);
   list-style: disc;
+}
+
+.intro__points--steps {
+  list-style: decimal;
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-4);
 }
 
 .intro__points li::marker {

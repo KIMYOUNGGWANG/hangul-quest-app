@@ -109,10 +109,10 @@ const schedule = (value) => Object.fromEntries(Object.entries(value && typeof va
 // Stored data can be missing, hand-edited or from an older build, so every field is rebuilt from it.
 // Days are local calendar days: today's XP resets at midnight, and a streak survives only if the
 // last correct answer was today or yesterday.
-function read() {
+function parse(json) {
   let saved;
   try {
-    saved = JSON.parse(load());
+    saved = JSON.parse(json);
   } catch {
     saved = null;
   }
@@ -138,15 +138,22 @@ function read() {
     hangul: ids(saved.hangul),
     badges: ids(saved.badges),
     review: schedule(saved.review),
+    tipClosed: saved.tipClosed === true,
   };
+}
+
+const read = () => parse(load());
+
+function publish(state) {
+  save(state);
+  for (const listener of listeners) listener(state);
 }
 
 function commit(change) {
   const state = read();
   const result = change(state);
   state.level = levelForXp(state.xp);
-  save(state);
-  for (const listener of listeners) listener(state);
+  publish(state);
   return result;
 }
 
@@ -164,6 +171,35 @@ export function setDailyGoal(goal) {
     state.dailyGoal = goal;
   });
 }
+
+export function closeTip() {
+  commit((state) => {
+    state.tipClosed = true;
+  });
+}
+
+const CODE_PREFIX = 'HQ1-';
+
+// All progress as one line of plain letters, so it survives being pasted through notes and messengers.
+export function progressCode() {
+  const bytes = new TextEncoder().encode(JSON.stringify(read()));
+  return CODE_PREFIX + btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join('')).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+}
+
+// The progress inside a code, or null when the text is not a whole code.
+export function readCode(input) {
+  const code = input.replace(/\s+/g, '');
+  if (!code.startsWith(CODE_PREFIX)) return null;
+  try {
+    const binary = atob(code.slice(CODE_PREFIX.length).replaceAll('-', '+').replaceAll('_', '/'));
+    const json = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(binary, (char) => char.charCodeAt(0)));
+    return Number.isFinite(JSON.parse(json)?.xp) ? parse(json) : null;
+  } catch {
+    return null;
+  }
+}
+
+export const replaceProgress = publish;
 
 // A card counts as mastered once its quiz is answered with no mistakes. The Nuance Cards "best" is how many are.
 export function markMastered(cardId) {

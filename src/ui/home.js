@@ -7,9 +7,11 @@ import { conjugate } from '../engine/conjugate.js';
 import { PARTICLE_PAIRS, pickParticle } from '../engine/particles.js';
 import { pronounce } from '../engine/pronounce.js';
 import { dueKeys } from '../engine/review.js';
-import { getState, isPersistent } from '../store.js';
+import { closeTip, getState, isPersistent } from '../store.js';
 import { h } from './shared/dom.js';
 import { GAMES, LEARN, TOOLS } from './shared/games.js';
+import { icon } from './shared/icons.js';
+import { mayBeErased, onHomeScreen } from './shared/install.js';
 import { pick } from './shared/random.js';
 import { count, goalMeter, levelMeter, streakFact, waitingFact } from './shared/widgets.js';
 
@@ -63,6 +65,37 @@ function tile(item, meta, feature) {
 
 const section = (title, tiles) => h('section', {}, h('h2', { class: 'section-title' }, title), h('div', { class: 'tiles' }, tiles));
 
+function keepTip({ xp, tipClosed }) {
+  if (tipClosed) return null;
+  let text;
+  if (xp > 0 && mayBeErased()) text = 'Safari can erase your progress if you stay away for 7 days. Two minutes now keeps it safe.';
+  else if (xp === 0 && onHomeScreen()) text = 'Already practiced in your browser? Bring that progress here.';
+  else return null;
+
+  const tip = h(
+    'div',
+    { class: 'note' },
+    icon('info'),
+    h(
+      'div',
+      { class: 'note__body' },
+      h('p', {}, text),
+      h(
+        'div',
+        { class: 'note__actions' },
+        h('a', { class: 'btn btn--small', href: '#/progress/keep' }, 'Show me how'),
+        h('button', { class: 'btn btn--small', type: 'button', onclick: dismiss }, 'Not now'),
+      ),
+    ),
+  );
+  function dismiss() {
+    closeTip();
+    tip.remove();
+    document.querySelector('h1').focus();
+  }
+  return tip;
+}
+
 export function mount(main) {
   const state = getState();
   const due = dueKeys(state.review, state.todayDate).length;
@@ -85,6 +118,7 @@ export function mount(main) {
         { class: 'home__today' },
         h('header', { class: 'screen-head' }, h('h1', { tabindex: '-1' }, 'Today’s practice')),
         h('section', { class: 'panel rows', 'aria-label': 'Your progress today' }, goalMeter(state), streakFact(state), levelMeter(state), waiting && waitingFact(state)),
+        keepTip(state),
       ),
       h(
         'div',

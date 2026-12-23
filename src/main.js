@@ -13,13 +13,14 @@ const ROUTES = [
   [/^\/review$/, () => import('./ui/review.js')],
   [/^\/sentence-check$/, () => import('./ui/sentence-check.js')],
   [/^\/pron-lab$/, () => import('./ui/pron-lab.js')],
-  [/^\/progress$/, () => import('./ui/progress.js')],
+  [/^\/progress(?:\/(keep))?$/, () => import('./ui/progress.js')],
   [/^\/credits$/, () => import('./ui/credits.js')],
 ];
 
 const main = document.getElementById('main');
 let screen = null;
 let visit = 0;
+let outdated = false;
 
 function problem(title, text, retry) {
   main.replaceChildren(
@@ -39,6 +40,10 @@ function problem(title, text, retry) {
 }
 
 async function show() {
+  if (outdated) {
+    location.reload();
+    return;
+  }
   const ticket = ++visit;
   const arriving = screen !== null;
   const path = location.hash.startsWith('#/') ? location.hash.slice(1) : '/';
@@ -84,3 +89,14 @@ document.querySelector('.skip-link').addEventListener('click', (event) => {
 mountTopbar();
 window.addEventListener('hashchange', show);
 show();
+
+// Offline copy of the app. When a new version takes over, the page reloads at the next change of screen, never mid-question.
+// Off on localhost, so edits show at once while developing.
+if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
+  const { serviceWorker } = navigator;
+  const hadVersion = serviceWorker.controller !== null;
+  serviceWorker.addEventListener('controllerchange', () => {
+    outdated = hadVersion;
+  });
+  serviceWorker.register('sw.js').catch((error) => console.warn('Offline use is off:', error));
+}

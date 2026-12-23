@@ -1,7 +1,9 @@
 import { DAILY_GOALS, badgeStatus, getState, isPersistent, setDailyGoal } from '../store.js';
+import { backupSection } from './backup.js';
 import { h } from './shared/dom.js';
 import { GAMES } from './shared/games.js';
 import { icon } from './shared/icons.js';
+import { announce } from './shared/notify.js';
 import { goalMeter, levelMeter, stamp, streakFact } from './shared/widgets.js';
 
 function badgeItem(badge) {
@@ -27,7 +29,7 @@ function bestItem(game, best) {
   );
 }
 
-export function mount(main) {
+export function mount(main, [part] = []) {
   const state = getState();
   const badges = badgeStatus(state);
   const goal = h('div', {}, goalMeter(state));
@@ -35,6 +37,14 @@ export function mount(main) {
   function chooseGoal(value) {
     setDailyGoal(value);
     goal.replaceChildren(goalMeter(getState()));
+  }
+
+  function restored() {
+    main.replaceChildren();
+    mount(main);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    main.querySelector('h1').focus();
+    announce('Your progress was replaced.');
   }
 
   main.append(
@@ -98,8 +108,18 @@ export function mount(main) {
         h('h2', { class: 'section-title' }, 'Best scores'),
         h('ul', { class: 'bests' }, GAMES.map((game) => bestItem(game, state.best[game.id] ?? 0))),
       ),
+      backupSection(restored),
     ),
   );
+
+  // After the router has scrolled to the top and focused the page title.
+  if (part === 'keep') {
+    setTimeout(() => {
+      const heading = document.getElementById('keep');
+      heading?.scrollIntoView({ block: 'start', behavior: 'instant' });
+      heading?.focus({ preventScroll: true });
+    });
+  }
 
   return { title: 'Progress', layout: 'wide' };
 }
