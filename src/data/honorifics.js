@@ -1,5 +1,5 @@
 // Situations for the "which speech level?" game.
-// `form` is one of 'casual' | 'polite' | 'formal' | 'honorificPolite' (6 each).
+// `form` is one of 'casual' | 'polite' | 'formal' | 'honorificPolite' (12 each).
 // `verb` is the dictionary form of an entry in verbs.js that fits what is being said; the game conjugates it.
 // Requests to someone you honor use action verbs only, never adjectives.
 export const SITUATIONS = [
@@ -46,6 +46,48 @@ export const SITUATIONS = [
     form: 'casual',
     why: 'You are older and close to them, so casual speech is natural.',
   },
+  {
+    id: 'close-window',
+    verb: '닫다',
+    en: 'Telling your roommate, a close friend, to close the window',
+    form: 'casual',
+    why: 'Roommates who are close friends drop the polite ending with each other.',
+  },
+  {
+    id: 'pass-remote',
+    verb: '주다',
+    en: 'Telling your little brother to give you the remote',
+    form: 'casual',
+    why: 'He is younger and family, so casual speech is normal.',
+  },
+  {
+    id: 'talking-to-cat',
+    verb: '귀엽다',
+    en: 'Telling your cat how cute it is',
+    form: 'casual',
+    why: 'People talk to pets the way they talk to small children: in casual speech.',
+  },
+  {
+    id: 'tired-best-friend',
+    verb: '피곤하다',
+    en: 'Complaining to your best friend that you are tired',
+    form: 'casual',
+    why: 'With a best friend, casual speech shows you are close.',
+  },
+  {
+    id: 'twin-busy',
+    verb: '바쁘다',
+    en: 'Telling your twin sister that you are busy today',
+    form: 'casual',
+    why: 'Twins are the same age and family, so they speak casually.',
+  },
+  {
+    id: 'nephew-hands',
+    verb: '씻다',
+    en: 'Telling your little nephew to wash his hands',
+    form: 'casual',
+    why: 'Adults speak to young children in the family casually.',
+  },
 
   // polite (해요체)
   {
@@ -89,6 +131,48 @@ export const SITUATIONS = [
     en: "Meeting a friend's friend for the first time",
     form: 'polite',
     why: 'You are not close yet, so you start with -요 until you both agree to speak casually.',
+  },
+  {
+    id: 'classmate-major',
+    verb: '공부하다',
+    en: 'Telling a classmate you just met what you study',
+    form: 'polite',
+    why: 'You just met, so -요 keeps it friendly but polite.',
+  },
+  {
+    id: 'waiter-spicy',
+    verb: '맵다',
+    en: 'Telling a waiter that the soup is too spicy',
+    form: 'polite',
+    why: 'A waiter is a stranger in an everyday place, so use -요.',
+  },
+  {
+    id: 'hairdresser-long',
+    verb: '길다',
+    en: 'Telling your hairdresser that your hair is too long',
+    form: 'polite',
+    why: 'You are chatting with someone at work, so everyday polite speech fits.',
+  },
+  {
+    id: 'pharmacist-throat',
+    verb: '아프다',
+    en: 'Telling a pharmacist that your throat hurts',
+    form: 'polite',
+    why: 'You are talking about yourself to a stranger, so plain polite -요 fits. You never add -시- for yourself.',
+  },
+  {
+    id: 'exchange-partner',
+    verb: '배우다',
+    en: 'Telling a new language exchange partner that you are learning Korean',
+    form: 'polite',
+    why: 'New partners start with -요 until they agree to speak casually.',
+  },
+  {
+    id: 'delivery-home',
+    verb: '있다',
+    en: 'Telling a delivery driver on the phone that you are at home',
+    form: 'polite',
+    why: 'A quick call with a stranger uses the -요 ending.',
   },
 
   // formal (합쇼체)
@@ -134,6 +218,48 @@ export const SITUATIONS = [
     form: 'formal',
     why: 'Speaking to an audience at a ceremony calls for the formal ending.',
   },
+  {
+    id: 'store-hours',
+    verb: '열다',
+    en: 'A store announcement saying it opens at ten',
+    form: 'formal',
+    why: 'Announcements speak to every customer at once, so they use -(스)ㅂ니다.',
+  },
+  {
+    id: 'weather-forecast',
+    verb: '춥다',
+    en: 'A TV weather forecaster saying tomorrow will be cold',
+    form: 'formal',
+    why: 'Forecasts are part of the news, so they use the formal ending.',
+  },
+  {
+    id: 'ceremony-start',
+    verb: '시작하다',
+    en: 'A host opening an award ceremony',
+    form: 'formal',
+    why: 'A host speaks to the whole audience in an official role, so the formal ending fits.',
+  },
+  {
+    id: 'welcome-guests',
+    verb: '환영하다',
+    en: 'Welcoming guests at the start of a company event',
+    form: 'formal',
+    why: 'You speak for the company to an audience, which calls for the formal ending.',
+  },
+  {
+    id: 'public-apology',
+    verb: '사과하다',
+    en: 'A company president apologizing at a press conference',
+    form: 'formal',
+    why: 'A public apology must sound serious, so it uses -(스)ㅂ니다.',
+  },
+  {
+    id: 'campaign-promise',
+    verb: '약속하다',
+    en: 'A politician making a promise in a campaign speech',
+    form: 'formal',
+    why: 'Speeches to the public use the formal ending.',
+  },
 
   // honorificPolite (-(으)세요)
   {
@@ -177,5 +303,47 @@ export const SITUATIONS = [
     en: 'Inviting an elderly neighbor to come inside',
     form: 'honorificPolite',
     why: 'You are asking an elder to do something, so -(으)세요 is the respectful choice: 들어오세요.',
+  },
+  {
+    id: 'patient-pain',
+    verb: '아프다',
+    en: 'A nurse asking an older patient where it hurts',
+    form: 'honorificPolite',
+    why: 'The patient is the subject and an elder, so you honor them: 어디가 아프세요?',
+  },
+  {
+    id: 'customer-color',
+    verb: '고르다',
+    en: 'A shop clerk asking a customer to choose a color',
+    form: 'honorificPolite',
+    why: 'Staff raise the customer with -(으)세요.',
+  },
+  {
+    id: 'grandpa-busy',
+    verb: '바쁘다',
+    en: 'Asking your grandfather if he is busy',
+    form: 'honorificPolite',
+    why: 'He is the subject and an elder, so describing words take -(으)세요 too.',
+  },
+  {
+    id: 'friends-mother-tv',
+    verb: '보다',
+    en: "Asking your friend's mother what she is watching",
+    form: 'honorificPolite',
+    why: 'She is an older adult and the subject of the question, so use -(으)세요.',
+  },
+  {
+    id: 'boss-knows',
+    verb: '알다',
+    en: 'Asking your boss if she knows the new client',
+    form: 'honorificPolite',
+    why: 'The question is about your boss, so you raise her with -(으)세요.',
+  },
+  {
+    id: 'guide-walk',
+    verb: '걷다',
+    en: 'A museum guide asking older visitors to walk slowly',
+    form: 'honorificPolite',
+    why: 'A request to elders and guests uses -(으)세요.',
   },
 ];

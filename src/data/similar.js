@@ -434,4 +434,348 @@ export const CARDS = [
       },
     ],
   },
+  {
+    id: 'eulgeyo-vs-eul-geoyeyo',
+    title: '-(으)ㄹ게요 vs -(으)ㄹ 거예요',
+    items: [
+      {
+        form: '-(으)ㄹ게요',
+        meaning: 'I\'ll do it: an offer or promise you make to the listener, right now. Only for "I" or "we".',
+        example: { ko: '제가 도와줄게요.', en: "I'll help you." },
+      },
+      {
+        form: '-(으)ㄹ 거예요',
+        meaning: 'Will / going to: a plan you already have, or a guess. Works for anyone and anything.',
+        example: { ko: '주말에 부산에 갈 거예요.', en: "I'm going to Busan this weekend." },
+      },
+    ],
+    tip: 'Are you offering or promising something to the listener? Use -(으)ㄹ게요. For plans, guesses, and anyone other than "I", use -(으)ㄹ 거예요.',
+    quiz: [
+      {
+        ko: '(offering to carry a bag) 무거워 보여요. 제가 ___',
+        options: ['들게요.', '들 거예요.'],
+        answer: '들게요.',
+        why: 'You are offering to do it for the listener, so use -(으)ㄹ게요.',
+      },
+      {
+        ko: '내일은 비가 ___',
+        options: ['올게요.', '올 거예요.'],
+        answer: '올 거예요.',
+        why: 'Rain cannot make a promise. A guess uses -(으)ㄹ 거예요.',
+      },
+      {
+        ko: '민수 씨는 내년에 ___',
+        options: ['결혼할게요.', '결혼할 거예요.'],
+        answer: '결혼할 거예요.',
+        why: 'You are talking about someone else, and -(으)ㄹ게요 only works for "I" or "we".',
+      },
+      {
+        ko: '(the doorbell rings, to your family) 제가 ___',
+        options: ['나갈게요.', '나갈 거예요.'],
+        answer: '나갈게요.',
+        why: 'You decide on the spot and tell the others, so use -(으)ㄹ게요.',
+      },
+    ],
+  },
+  {
+    id: 'neyo-vs-jyo',
+    title: '-네요 vs -죠',
+    items: [
+      {
+        form: '-네요',
+        meaning: 'You just noticed something, and it is new to you.',
+        example: { ko: '한국어를 잘하시네요!', en: 'Oh, your Korean is good!' },
+      },
+      {
+        form: '-죠 (-지요)',
+        meaning: "Right? / isn't it?: you already know, and expect the listener to agree.",
+        example: { ko: '오늘 덥죠?', en: "It's hot today, isn't it?" },
+      },
+    ],
+    tip: 'New to you right now → -네요. You already know it and want a "yes" → -죠.',
+    quiz: [
+      {
+        ko: '(your first taste of the soup) 와, 정말 ___',
+        options: ['맛있네요!', '맛있죠!'],
+        answer: '맛있네요!',
+        why: 'You just found out how it tastes, so use -네요.',
+      },
+      {
+        ko: '(you heard about it yesterday) 내일 시험이 ___',
+        options: ['있네요?', '있죠?'],
+        answer: '있죠?',
+        why: 'You already know and are only checking, so use -죠.',
+      },
+      {
+        ko: '(opening the curtains, surprised) 어, 눈이 ___',
+        options: ['오네요!', '오죠!'],
+        answer: '오네요!',
+        why: 'You just noticed the snow. A discovery uses -네요.',
+      },
+      {
+        ko: '(you cooked it and expect a yes) 이 김치 제가 만들었어요. ___',
+        options: ['맛있네요?', '맛있죠?'],
+        answer: '맛있죠?',
+        why: 'You expect the listener to agree with you, so use -죠.',
+      },
+    ],
+  },
+  {
+    id: 'man-vs-bakke',
+    title: '만 vs 밖에',
+    items: [
+      {
+        form: '만',
+        meaning: 'Only. The verb stays as it is.',
+        example: { ko: '물만 마셔요.', en: 'I only drink water.' },
+      },
+      {
+        form: '밖에',
+        meaning: 'Nothing but. The verb must be negative (안, 못, 없다, 모르다), and it often sounds like "that is too little".',
+        example: { ko: '천 원밖에 없어요.', en: 'I have only 1,000 won.' },
+      },
+    ],
+    tip: 'Look at the verb. If it is negative and you mean "only", use 밖에. If it is positive, or a request, use 만.',
+    quiz: [
+      {
+        ko: '(there is water and nothing else) 냉장고에 물___ 없어요.',
+        options: ['만', '밖에'],
+        answer: '밖에',
+        why: '없어요 is negative and you mean "nothing but water", so use 밖에. 물만 없어요 would mean water is the one thing missing.',
+      },
+      {
+        ko: '저는 채소___ 먹어요. 고기는 안 먹어요.',
+        options: ['만', '밖에'],
+        answer: '만',
+        why: '먹어요 is positive, so "only" is 만.',
+      },
+      {
+        ko: '(you wanted to sleep longer) 어제 세 시간___ 못 잤어요.',
+        options: ['만', '밖에'],
+        answer: '밖에',
+        why: '못 잤어요 is negative and three hours feels too short, so use 밖에.',
+      },
+      {
+        ko: '(to a shop clerk) 사과 하나___ 주세요.',
+        options: ['만', '밖에'],
+        answer: '만',
+        why: 'A request is positive, and 밖에 needs a negative verb.',
+      },
+    ],
+  },
+  {
+    id: 'myeon-vs-ado',
+    title: '-(으)면 vs -아도/어도',
+    items: [
+      {
+        form: '-(으)면',
+        meaning: 'If: the second part happens because of the first.',
+        example: { ko: '시간이 있으면 전화하세요.', en: 'If you have time, call me.' },
+      },
+      {
+        form: '-아도/어도',
+        meaning: 'Even if: the second part happens anyway.',
+        example: { ko: '비가 와도 갈 거예요.', en: "Even if it rains, I'll go." },
+      },
+    ],
+    tip: 'Does the first part change the result? Then -(으)면. Is the result the same anyway? Then -아도/어도. The word 아무리 ("no matter how") goes with -아도/어도.',
+    quiz: [
+      {
+        ko: '아무리 ___ 포기하지 마세요.',
+        options: ['힘들면', '힘들어도'],
+        answer: '힘들어도',
+        why: '아무리 means "no matter how", and it goes with -아도/어도.',
+      },
+      {
+        ko: '질문이 ___ 손을 드세요.',
+        options: ['있으면', '있어도'],
+        answer: '있으면',
+        why: 'Raise your hand only if you have a question, so the first part decides: -(으)면.',
+      },
+      {
+        ko: '약을 ___ 머리가 계속 아파요.',
+        options: ['먹으면', '먹어도'],
+        answer: '먹어도',
+        why: 'The medicine did not change the result (계속, "still"), so use -아도/어도.',
+      },
+      {
+        ko: '이 버튼을 ___ 문이 열려요.',
+        options: ['누르면', '눌러도'],
+        answer: '누르면',
+        why: 'Pressing the button makes the door open, so use -(으)면.',
+      },
+    ],
+  },
+  {
+    id: 'neun-vs-eul-geot-gatda',
+    title: '-는 것 같다 vs -(으)ㄹ 것 같다',
+    items: [
+      {
+        form: '-는 것 같다',
+        meaning: 'It seems that ... now: a guess from what you see or hear. Adjectives take -(으)ㄴ.',
+        example: { ko: '밖에 비가 오는 것 같아요.', en: 'It seems to be raining outside.' },
+      },
+      {
+        form: '-(으)ㄹ 것 같다',
+        meaning: 'It looks like it will ...: a guess about something not yet known.',
+        example: { ko: '곧 비가 올 것 같아요.', en: 'It looks like it will rain soon.' },
+      },
+    ],
+    tip: 'Is it happening now, and you have a sign of it? Use -는. Has it not happened yet? Use -(으)ㄹ.',
+    quiz: [
+      {
+        ko: '하늘이 어두워요. 곧 눈이 ___ 것 같아요.',
+        options: ['오는', '올'],
+        answer: '올',
+        why: '곧 means "soon". It has not happened yet, so use -(으)ㄹ.',
+      },
+      {
+        ko: '(you hear music next door) 옆집에서 지금 파티를 ___ 것 같아요.',
+        options: ['하는', '할'],
+        answer: '하는',
+        why: 'You hear it happening now, so use -는.',
+      },
+      {
+        ko: '내일 시험은 ___ 것 같아요.',
+        options: ['어려운', '어려울'],
+        answer: '어려울',
+        why: 'The exam is tomorrow, so you do not know yet: -(으)ㄹ.',
+      },
+      {
+        ko: '(he is snoring) 민수 씨가 지금 ___ 것 같아요.',
+        options: ['자는', '잘'],
+        answer: '자는',
+        why: 'The snoring tells you he is asleep right now, so use -는.',
+      },
+    ],
+  },
+  {
+    id: 'go-itda-vs-a-itda',
+    title: '-고 있다 vs -아/어 있다',
+    items: [
+      {
+        form: '-고 있다',
+        meaning: 'Be doing: the action is going on now.',
+        example: { ko: '책을 읽고 있어요.', en: "I'm reading a book." },
+      },
+      {
+        form: '-아/어 있다',
+        meaning: 'The action is finished and the result stays: sitting, open, hung up.',
+        example: { ko: '문이 열려 있어요.', en: 'The door is open.' },
+      },
+    ],
+    tip: 'Action in progress → -고 있다. Result that stays → -아/어 있다. Clothes are special: 입고 있다 can also mean "be wearing".',
+    quiz: [
+      {
+        ko: '동생은 지금 밥을 ___ 있어요.',
+        options: ['먹고', '먹어'],
+        answer: '먹고',
+        why: 'Eating is going on now, so use -고 있다.',
+      },
+      {
+        ko: '벽에 그림이 ___ 있어요.',
+        options: ['걸고', '걸려'],
+        answer: '걸려',
+        why: 'Someone hung the picture and it stays there, so use -아/어 있다.',
+      },
+      {
+        ko: '(he sat down ten minutes ago) 민수 씨는 의자에 ___ 있어요.',
+        options: ['앉고', '앉아'],
+        answer: '앉아',
+        why: 'He already sat down and stays that way, so use -아/어 있다.',
+      },
+      {
+        ko: '지금 친구를 ___ 있어요. 아직 안 왔어요.',
+        options: ['기다리고', '기다려'],
+        answer: '기다리고',
+        why: 'The waiting is still going on, so use -고 있다.',
+      },
+    ],
+  },
+  {
+    id: 'ji-vs-dongan',
+    title: '-(으)ㄴ 지 vs 동안',
+    items: [
+      {
+        form: '-(으)ㄴ 지',
+        meaning: 'Since: how much time has passed since something happened. Followed by 되다 or 넘다.',
+        example: { ko: '한국어를 배운 지 1년 됐어요.', en: "It's been a year since I started learning Korean." },
+      },
+      {
+        form: '동안',
+        meaning: 'For / during: how long something goes on.',
+        example: { ko: '1년 동안 한국어를 배웠어요.', en: 'I learned Korean for a year.' },
+      },
+    ],
+    tip: 'If the sentence ends in "time + 됐어요", use -(으)ㄴ 지. After a length of time or a noun like 방학, use 동안.',
+    quiz: [
+      {
+        ko: '한국에 온 ___ 2년 됐어요.',
+        options: ['지', '동안'],
+        answer: '지',
+        why: '2년 됐어요 counts the time since you came, so use -(으)ㄴ 지.',
+      },
+      {
+        ko: '어제 세 시간 ___ 게임을 했어요.',
+        options: ['지', '동안'],
+        answer: '동안',
+        why: 'Three hours is how long you played, so use 동안.',
+      },
+      {
+        ko: '점심을 먹은 ___ 한 시간 됐어요.',
+        options: ['지', '동안'],
+        answer: '지',
+        why: '한 시간 됐어요 counts the time since lunch, so use -(으)ㄴ 지.',
+      },
+      {
+        ko: '방학 ___ 부산에서 일했어요.',
+        options: ['지', '동안'],
+        answer: '동안',
+        why: '방학 is a period, and "during" a period is 동안.',
+      },
+    ],
+  },
+  {
+    id: 'anida-vs-eopda',
+    title: '아니다 vs 없다',
+    items: [
+      {
+        form: 'N이/가 아니다',
+        meaning: 'Is not: the opposite of 이다 ("to be").',
+        example: { ko: '저는 학생이 아니에요.', en: 'I am not a student.' },
+      },
+      {
+        form: 'N이/가 없다',
+        meaning: 'There is no / do not have: the opposite of 있다.',
+        example: { ko: '시간이 없어요.', en: "I don't have time." },
+      },
+    ],
+    tip: 'Turn the sentence positive. If it would use 이에요/예요, the negative is 아니에요. If it would use 있어요, the negative is 없어요.',
+    quiz: [
+      {
+        ko: '저는 의사가 ___ 간호사예요.',
+        options: ['아니에요.', '없어요.'],
+        answer: '아니에요.',
+        why: 'You are saying what you are not. The opposite of 의사예요 is 의사가 아니에요.',
+      },
+      {
+        ko: '지금 돈이 ___ 카드로 살게요.',
+        options: ['아니에요.', '없어요.'],
+        answer: '없어요.',
+        why: 'You do not have money. The opposite of 있어요 is 없어요.',
+      },
+      {
+        ko: '이건 제 가방이 ___ 제 가방은 검은색이에요.',
+        options: ['아니에요.', '없어요.'],
+        answer: '아니에요.',
+        why: 'The bag is something else, not yours, so use 아니에요.',
+      },
+      {
+        ko: '오늘은 약속이 ___ 같이 영화 볼까요?',
+        options: ['아니에요.', '없어요.'],
+        answer: '없어요.',
+        why: 'You have no plans today, so use 없어요.',
+      },
+    ],
+  },
 ];

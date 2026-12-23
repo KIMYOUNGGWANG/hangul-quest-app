@@ -78,6 +78,7 @@ function question(item) {
   const slot = h('span', { class: 'slot' }, blank, h('span', { class: 'sr-only', lang: 'en' }, 'blank'));
 
   return {
+    key: `${info.id}:${item.ko}`,
     prompt: h('p', { class: 'prompt__ko', lang: 'ko', 'data-size': 's' }, before, slot, after),
     options: shuffle(item.options).map((value) => ({ value })),
     answer: item.answer,
@@ -89,6 +90,11 @@ function question(item) {
     explain: () => h('p', {}, mixed(item.why)),
     review: { q: item.ko, a: item.answer },
   };
+}
+
+export function recall(id) {
+  const item = CARDS.flatMap((card) => card.quiz).find(({ ko }) => ko === id);
+  return item ? () => question(item) : null;
 }
 
 function quiz(main, card) {

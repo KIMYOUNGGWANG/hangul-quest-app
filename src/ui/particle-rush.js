@@ -23,6 +23,7 @@ function question(noun, type) {
   const slot = h('span', { class: 'slot', 'aria-hidden': 'true' }, '?');
 
   return {
+    key: `${info.id}:${noun.word}|${type}`,
     prompt: [
       h('p', { class: 'prompt__ko', lang: 'ko', 'data-size': promptSize(noun.word.length + 1) }, noun.word, slot),
       h('p', { class: 'prompt__en' }, noun.en),
@@ -36,9 +37,16 @@ function question(noun, type) {
       slot.setAttribute('data-filled', '');
     },
     // The reason comes from the engine's sentence checker, so this game and Sentence Check always agree.
-    explain: (picked) => h('p', {}, mixed(checkSentence(noun.word + picked, [noun])[0].message)),
+    explain: () => h('p', {}, mixed(checkSentence(noun.word + pair.find((value) => value !== answer), [noun])[0].message)),
     review: { q: `${noun.word} + ${pair.join(' / ')}`, a: noun.word + answer },
   };
+}
+
+// Each game's `recall` turns the id part of a question's key into a function that builds it again, or null if it is gone.
+export function recall(id) {
+  const [word, type] = id.split('|');
+  const noun = NOUNS.find((item) => item.word === word);
+  return noun && PARTICLE_TYPES.includes(type) ? () => question(noun, type) : null;
 }
 
 function createRound() {

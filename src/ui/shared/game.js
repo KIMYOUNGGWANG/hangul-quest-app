@@ -3,7 +3,7 @@ import { h, ko, mixed } from './dom.js';
 import { icon } from './icons.js';
 import { announce, celebrate, showLevelUp } from './notify.js';
 import { stopSpeaking } from './speech.js';
-import { setFill, stamp, track } from './widgets.js';
+import { inDays, setFill, stamp, track } from './widgets.js';
 
 const TICK_MS = 100;
 const CORRECT_BEAT_MS = 420;
@@ -27,8 +27,9 @@ const isControl = (target) => target instanceof Element && target.closest('butto
 //   createRound() -> { total?, next() }     next() returns a question, or null when the round is over
 //   seconds, pair, autoAdvance, intro       timed play, two side-by-side answers, no pause after a correct answer
 //   settle(score, total), exits             optional: custom best-score line and where the summary links to
-// and each question is { prompt, options: [{ value, label? }], answer, answerText, explain(picked, correct),
-// review: { q, a }, reveal?() }.
+//   replay()                                optional: label of the summary's replay button, or null for none
+// and each question is { key, prompt, options: [{ value, label? }], answer, answerText, explain(picked, correct),
+// review: { q, a }, reveal?() }. `key` is "<game id>:<id>" and is what Review stores to ask it again.
 export function mountGame(main, config) {
   const timed = config.seconds > 0;
   const body = h('div', { class: 'game__body' });
@@ -192,7 +193,7 @@ export function mountGame(main, config) {
     const correct = picked.value === question.answer;
     phase = 'feedback';
 
-    const result = session.answer(correct);
+    const result = session.answer(correct, question.key);
     if (correct) score += 1;
     else misses.push(question.review);
 
@@ -218,6 +219,13 @@ export function mountGame(main, config) {
     celebrate(result, { holdLevelUp: timed });
   }
 
+  function comesBack({ review }, correct) {
+    if (review === undefined) return null;
+    let text = 'Learned. It leaves your review list.';
+    if (review) text = `${correct ? 'Comes back' : 'Saved to Review. It comes back'} ${inDays(review.due)}.`;
+    return h('span', { class: 'hint' }, text);
+  }
+
   function showFeedback(picked, correct, result) {
     const last = round.total !== undefined && asked >= round.total;
     const proceed = h('button', { class: 'btn btn--primary', type: 'button', onclick: next }, last ? 'See results' : 'Continue');
@@ -234,7 +242,7 @@ export function mountGame(main, config) {
         ),
         !correct && h('p', { class: 'feedback__answer' }, 'Answer: ', h('strong', { lang: 'ko' }, question.answerText)),
         h('div', { class: 'feedback__body' }, question.explain(picked.value, correct)),
-        h('div', { class: 'feedback__actions' }, proceed, timed && h('span', { class: 'hint' }, 'The clock is paused.')),
+        h('div', { class: 'feedback__actions' }, proceed, timed && h('span', { class: 'hint' }, 'The clock is paused.'), comesBack(result, correct)),
       ),
     );
     proceed.focus({ preventScroll: true });
@@ -274,6 +282,7 @@ export function mountGame(main, config) {
 
     const { totals } = session;
     const outcome = config.settle ? config.settle(score, round.total) : settle();
+    const replay = config.replay ? config.replay() : 'Play again';
     const heading = h('h2', { class: 'section-title', tabindex: '-1' }, timed ? 'Time’s up' : 'Round complete');
     body.replaceChildren(
       h(
@@ -294,8 +303,8 @@ export function mountGame(main, config) {
         h(
           'div',
           { class: 'actions' },
-          h('button', { class: 'btn btn--primary', type: 'button', onclick: startRound }, 'Play again'),
-          (config.exits ?? HOME_EXIT).map((exit) => h('a', { class: 'btn', href: exit.href }, exit.label)),
+          replay && h('button', { class: 'btn btn--primary', type: 'button', onclick: startRound }, replay),
+          (config.exits ?? HOME_EXIT).map((exit, index) => h('a', { class: !replay && index === 0 ? 'btn btn--primary' : 'btn', href: exit.href }, exit.label)),
         ),
       ),
     );

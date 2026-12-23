@@ -23,6 +23,7 @@ function question(situation) {
   }
 
   return {
+    key: `${info.id}:${situation.id}`,
     prompt: [
       h('p', { class: 'prompt__scene' }, situation.en),
       h(
@@ -51,6 +52,11 @@ function question(situation) {
     },
     review: { q: `${situation.en}: ${verb.dict}`, a: answer },
   };
+}
+
+export function recall(id) {
+  const situation = SITUATIONS.find((item) => item.id === id);
+  return situation ? () => question(situation) : null;
 }
 
 function createRound() {

@@ -1,6 +1,9 @@
 // Progress is kept in this browser only, under one localStorage key. There is no account and no server.
 
+import { addDays, dayKey, isEntry, missed, recalled } from './engine/review.js';
+
 const KEY = 'hq.v1';
+export const REVIEW = 'review';
 const DEFAULT_DAILY_GOAL = 50;
 
 export const BASE_XP = 10;
@@ -44,6 +47,7 @@ export const BADGES = [
   { id: 'sound-sleuth', name: 'Sound Sleuth', glyph: '소리', how: 'Get 30 right in Sound Detective.', target: 30, count: correctIn('sound-detective') },
   { id: 'polite-pro', name: 'Polite Pro', glyph: '높임', how: 'Get 30 right in Politeness Ladder.', target: 30, count: correctIn('politeness-ladder') },
   { id: 'nuance-ninja', name: 'Nuance Ninja', glyph: '뉘앙스', how: 'Get 20 right in Nuance Cards quizzes.', target: 20, count: correctIn('nuance-cards') },
+  { id: 'second-try', name: 'Second Try', glyph: '복습', how: 'Get 20 right in Review.', target: 20, count: correctIn(REVIEW) },
   { id: 'level-5', name: 'Level 5', glyph: '레벨5', how: 'Reach level 5.', target: 5, count: (state) => state.level },
 ];
 
@@ -94,23 +98,12 @@ function save(state) {
   }
 }
 
-function dayKey(date) {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
-function yesterdayKey() {
-  const date = new Date();
-  date.setDate(date.getDate() - 1);
-  return dayKey(date);
-}
-
 const whole = (value) => (Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
 const text = (value) => (typeof value === 'string' ? value : '');
 const ids = (value) => (Array.isArray(value) ? value.filter((id) => typeof id === 'string') : []);
 const tally = (value) =>
   Object.fromEntries(Object.entries(value && typeof value === 'object' ? value : {}).map(([key, count]) => [key, whole(count)]));
+const schedule = (value) => Object.fromEntries(Object.entries(value && typeof value === 'object' ? value : {}).filter(([, item]) => isEntry(item)));
 
 // Stored data can be missing, hand-edited or from an older build, so every field is rebuilt from it.
 // Days are local calendar days: today's XP resets at midnight, and a streak survives only if the
@@ -135,13 +128,14 @@ function read() {
     dailyGoal: DAILY_GOALS.includes(saved.dailyGoal) ? saved.dailyGoal : DEFAULT_DAILY_GOAL,
     todayXp: sameDay ? whole(saved.todayXp) : 0,
     todayDate: today,
-    streak: lastActive === today || lastActive === yesterdayKey() ? whole(saved.streak) : 0,
+    streak: lastActive === today || lastActive === addDays(today, -1) ? whole(saved.streak) : 0,
     lastActive,
     maxCombo: whole(saved.maxCombo),
     correct: tally(saved.correct),
     best: tally(saved.best),
     mastered: ids(saved.mastered),
     badges: ids(saved.badges),
+    review: schedule(saved.review),
   };
 }
 
@@ -177,6 +171,13 @@ export function markMastered(cardId) {
   });
 }
 
+// Questions that later versions of the app no longer contain.
+export function dropReviews(keys) {
+  commit((state) => {
+    for (const key of keys) delete state.review[key];
+  });
+}
+
 // One play-through of a game. The combo belongs to the session, so leaving a game ends the run.
 export function startSession(gameId) {
   const totals = { xp: 0, maxCombo: 0, badges: [] };
@@ -188,10 +189,15 @@ export function startSession(gameId) {
       return combo;
     },
 
-    answer(correct) {
+    // `key` names the question. A miss in any game schedules it for review; only a right answer in Review moves it on.
+    // `review` in the result is its new schedule: an entry, null when it was just learned, undefined when nothing changed.
+    answer(correct, key) {
       if (!correct) {
         combo = 0;
-        return { correct, xp: 0, multiplier: 1, leveledTo: null, newBadges: [], goalReached: false };
+        return commit((state) => {
+          state.review[key] = missed(state.todayDate);
+          return { correct, xp: 0, multiplier: 1, leveledTo: null, newBadges: [], goalReached: false, review: state.review[key] };
+        });
       }
 
       combo += 1;
@@ -216,8 +222,16 @@ export function startSession(gameId) {
         state.badges.push(...newBadges.map((badge) => badge.id));
         totals.badges.push(...newBadges);
 
+        let review;
+        if (gameId === REVIEW && state.review[key]) {
+          review = recalled(state.review[key], state.todayDate);
+          if (review) state.review[key] = review;
+          else delete state.review[key];
+        }
+
         return {
           correct,
+          review,
           xp,
           multiplier,
           leveledTo: state.level > before.level ? state.level : null,

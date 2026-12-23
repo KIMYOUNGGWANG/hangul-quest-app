@@ -42,7 +42,7 @@ export function mount(main) {
         ),
 
         h('h2', {}, 'Your progress'),
-        h('p', {}, 'XP, level, streak, badges and best scores are stored only in this browser. There is no account and no server, so nobody else can see them.'),
+        h('p', {}, 'XP, level, streak, badges, best scores and the questions you missed are stored only in this browser. There is no account and no server, so nobody else can see them.'),
         h('p', {}, 'Clearing this site’s data, or switching to another browser or device, starts you again from zero.'),
       ),
     ),

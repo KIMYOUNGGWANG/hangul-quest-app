@@ -50,6 +50,10 @@ export const VERBS = [
   { dict: '발표하다', en: 'to give a presentation', irregular: null },
   { dict: '감사하다', en: 'to thank, to be grateful', irregular: null },
   { dict: '식사하다', en: 'to have a meal', irregular: null },
+  { dict: '시작하다', en: 'to start', irregular: null },
+  { dict: '환영하다', en: 'to welcome', irregular: null },
+  { dict: '사과하다', en: 'to apologize', irregular: null },
+  { dict: '약속하다', en: 'to promise', irregular: null },
 
   // ㄹ-stems (ㄹ drops before ㄴ, ㅂ, ㅅ)
   { dict: '살다', en: 'to live', irregular: null },

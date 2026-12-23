@@ -1,4 +1,5 @@
-import { levelProgress, practicedToday } from '../../store.js';
+import { daysBetween, nextDue } from '../../engine/review.js';
+import { getState, levelProgress, practicedToday } from '../../store.js';
 import { h } from './dom.js';
 import { icon } from './icons.js';
 
@@ -44,17 +45,26 @@ export function levelMeter(state) {
   });
 }
 
+const fact = (iconName, main, note) =>
+  h('div', { class: 'fact' }, icon(iconName), h('div', {}, h('p', { class: 'fact__main' }, main), h('p', { class: 'fact__note' }, note)));
+
+export const count = (number, noun) => `${number} ${noun}${number === 1 ? '' : 's'}`;
+
+export function inDays(due) {
+  const days = daysBetween(getState().todayDate, due);
+  return days === 1 ? 'tomorrow' : `in ${days} days`;
+}
+
+// For when questions are saved but none is due yet.
+export const waitingFact = ({ review }) =>
+  fact('repeat', `${count(Object.keys(review).length, 'question')} saved for review`, `The next one comes back ${inDays(nextDue(review))}.`);
+
 export function streakFact(state) {
   let note = 'One correct answer starts it.';
   if (state.streak > 0) {
     note = practicedToday(state) ? 'Today is counted. Come back tomorrow to keep it going.' : 'Answer one question today to keep it.';
   }
-  return h(
-    'div',
-    { class: 'fact' },
-    icon('flame'),
-    h('div', {}, h('p', { class: 'fact__main' }, state.streak > 0 ? `${state.streak}-day streak` : 'No streak yet'), h('p', { class: 'fact__note' }, note)),
-  );
+  return fact('flame', state.streak > 0 ? `${state.streak}-day streak` : 'No streak yet', note);
 }
 
 export function stamp(glyph, { locked = false } = {}) {

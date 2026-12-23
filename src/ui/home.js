@@ -5,11 +5,19 @@ import { VERBS } from '../data/verbs.js';
 import { conjugate } from '../engine/conjugate.js';
 import { PARTICLE_PAIRS, pickParticle } from '../engine/particles.js';
 import { pronounce } from '../engine/pronounce.js';
+import { dueKeys } from '../engine/review.js';
 import { getState, isPersistent } from '../store.js';
 import { h } from './shared/dom.js';
 import { GAMES, TOOLS } from './shared/games.js';
 import { pick } from './shared/random.js';
-import { goalMeter, levelMeter, streakFact } from './shared/widgets.js';
+import { count, goalMeter, levelMeter, streakFact, waitingFact } from './shared/widgets.js';
+
+const REVIEW_TILE = {
+  id: 'review',
+  href: '#/review',
+  title: 'Review',
+  blurb: 'Questions you missed before are back for another try.',
+};
 
 const short = (list, measure, max) => {
   const fits = list.filter((item) => measure(item).length <= max);
@@ -33,6 +41,7 @@ const SAMPLES = {
     const wrong = PARTICLE_PAIRS.object.find((particle) => particle !== right);
     return [word, h('del', {}, wrong), ` → ${word}`, h('ins', {}, right)];
   },
+  review: () => '다시 한번',
   'pron-lab': () => {
     const { text } = short(PRON_ITEMS, (item) => item.text, 2);
     return `${text} → [${pronounce(text).output}]`;
@@ -54,9 +63,11 @@ const section = (title, tiles) => h('section', {}, h('h2', { class: 'section-tit
 
 export function mount(main) {
   const state = getState();
+  const due = dueKeys(state.review, state.todayDate).length;
+  const waiting = due === 0 && Object.keys(state.review).length > 0;
   const gameTiles = GAMES.map((game, index) => {
     const best = state.best[game.id] ?? 0;
-    return tile(game, best > 0 ? [game.format, `Best: ${game.best(best)}`] : [game.format], index === 0);
+    return tile(game, best > 0 ? [game.format, `Best: ${game.best(best)}`] : [game.format], due === 0 && index === 0);
   });
 
   main.append(
@@ -67,11 +78,12 @@ export function mount(main) {
         'div',
         { class: 'home__today' },
         h('header', { class: 'screen-head' }, h('h1', { tabindex: '-1' }, 'Today’s practice')),
-        h('section', { class: 'panel rows', 'aria-label': 'Your progress today' }, goalMeter(state), streakFact(state), levelMeter(state)),
+        h('section', { class: 'panel rows', 'aria-label': 'Your progress today' }, goalMeter(state), streakFact(state), levelMeter(state), waiting && waitingFact(state)),
       ),
       h(
         'div',
         { class: 'home__play' },
+        due > 0 && section('Due today', [tile(REVIEW_TILE, [count(due, 'question')], true)]),
         section('Games', gameTiles),
         section('Tools', TOOLS.map((tool) => tile(tool, [], false))),
         h(
