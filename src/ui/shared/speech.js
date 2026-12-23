@@ -1,0 +1,64 @@
+import { h } from './dom.js';
+import { icon } from './icons.js';
+
+const VOICE_WAIT_MS = 1500;
+const RATE = 0.85;
+
+const supported = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+let lookup = null;
+
+const findVoice = () => speechSynthesis.getVoices().find((voice) => /^ko([-_]|$)/i.test(voice.lang)) ?? null;
+
+// Resolves to a Korean voice, or null when this browser cannot speak Korean.
+// Some browsers fill the voice list late and never fire `voiceschanged` when it stays empty, so the wait has a deadline.
+function koreanVoice() {
+  if (!supported) return Promise.resolve(null);
+  lookup ??= new Promise((resolve) => {
+    const ready = findVoice();
+    if (ready) {
+      resolve(ready);
+      return;
+    }
+    const settle = () => {
+      clearTimeout(deadline);
+      speechSynthesis.removeEventListener?.('voiceschanged', settle);
+      const voice = findVoice();
+      if (!voice) lookup = null;
+      resolve(voice);
+    };
+    const deadline = setTimeout(settle, VOICE_WAIT_MS);
+    speechSynthesis.addEventListener?.('voiceschanged', settle);
+  });
+  return lookup;
+}
+
+function speak(text, voice, button) {
+  speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.voice = voice;
+  utterance.lang = voice.lang;
+  utterance.rate = RATE;
+  const settle = () => button.removeAttribute('data-speaking');
+  utterance.onend = settle;
+  utterance.onerror = settle;
+  button.setAttribute('data-speaking', '');
+  speechSynthesis.speak(utterance);
+}
+
+// A Listen button for `getText()`. It appears only once a Korean voice is found; otherwise a short note takes its place.
+export function listenControl(getText) {
+  const slot = h('div', { class: 'listen' });
+  koreanVoice().then((voice) => {
+    if (!voice) {
+      slot.append(h('p', { class: 'hint' }, 'Listening is off: this device has no Korean voice.'));
+      return;
+    }
+    const button = h('button', { class: 'btn btn--small', type: 'button', onclick: () => speak(getText(), voice, button) }, icon('speaker'), 'Listen');
+    slot.append(button);
+  });
+  return slot;
+}
+
+export function stopSpeaking() {
+  if (supported) speechSynthesis.cancel();
+}

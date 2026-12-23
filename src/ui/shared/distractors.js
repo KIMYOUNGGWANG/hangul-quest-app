@@ -1,0 +1,151 @@
+import { compose, decompose, isHangulSyllable } from '../../engine/hangul.js';
+import { shuffle } from './random.js';
+
+const INITIALS = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+
+// Consonants learners mix up: nasals and stops at the end of a syllable, plain / tense / aspirated at the start.
+const NEIGHBOURS = {
+  final: { 'ㅇ': 'ㄴㅁ', 'ㄴ': 'ㅇㅁㄹ', 'ㅁ': 'ㄴㅇ', 'ㄹ': 'ㄴ', 'ㄱ': 'ㅇㄷ', 'ㄷ': 'ㅅㄴㄱ', 'ㅂ': 'ㅁㄱ' },
+  initial: {
+    'ㄱ': 'ㄲㅋ',
+    'ㄲ': 'ㄱㅋ',
+    'ㅋ': 'ㄱㄲ',
+    'ㄷ': 'ㄸㅌ',
+    'ㄸ': 'ㄷㅌ',
+    'ㅌ': 'ㄷㅊ',
+    'ㅂ': 'ㅃㅍ',
+    'ㅃ': 'ㅂㅍ',
+    'ㅍ': 'ㅂㅃ',
+    'ㅈ': 'ㅉㅊ',
+    'ㅉ': 'ㅈㅊ',
+    'ㅊ': 'ㅈㅌ',
+    'ㅅ': 'ㅆ',
+    'ㅆ': 'ㅅ',
+    'ㄴ': 'ㄹ',
+    'ㄹ': 'ㄴ',
+    'ㅁ': 'ㄴ',
+    'ㅎ': 'ㅇ',
+    'ㅇ': 'ㅎ',
+  },
+};
+
+const DOUBLE_FINALS = {
+  'ㄳ': 'ㄱㅅ',
+  'ㄵ': 'ㄴㅈ',
+  'ㄶ': 'ㄴㅎ',
+  'ㄺ': 'ㄹㄱ',
+  'ㄻ': 'ㄹㅁ',
+  'ㄼ': 'ㄹㅂ',
+  'ㄽ': 'ㄹㅅ',
+  'ㄾ': 'ㄹㅌ',
+  'ㄿ': 'ㄹㅍ',
+  'ㅀ': 'ㄹㅎ',
+  'ㅄ': 'ㅂㅅ',
+};
+
+const replaceAt = (chars, index, char) => chars.map((current, i) => (i === index ? char : current)).join('');
+
+// Pronunciation rules never add or drop a syllable, so the two forms line up one to one.
+function changedPositions(written, spoken) {
+  if (written.length !== spoken.length) return [];
+  return spoken.flatMap((char, index) => (char === written[index] ? [] : [index]));
+}
+
+// The engine reports its rules as a chain of steps (읽다 → 익다 → 익따). Stopping part-way, or applying a
+// single step on its own, gives the pronunciations of someone who knows only some of the rules.
+function partialRules(text, rules) {
+  const variants = [];
+  let current = text;
+  for (const rule of rules) {
+    if (text.includes(rule.from)) variants.push(text.replace(rule.from, rule.to));
+    if (!current.includes(rule.from)) break;
+    current = current.replace(rule.from, rule.to);
+    variants.push(current);
+  }
+  return variants;
+}
+
+// The final consonant carried over to a following ㅇ syllable and nothing else (같이 → 가티, not 가치).
+function plainLiaison(text) {
+  const chars = [...text];
+  for (let i = 0; i < chars.length - 1; i += 1) {
+    if (!isHangulSyllable(chars[i]) || !isHangulSyllable(chars[i + 1])) continue;
+    const here = decompose(chars[i]);
+    const next = decompose(chars[i + 1]);
+    if (next.initial !== 'ㅇ' || here.final === '' || here.final === 'ㅇ' || !INITIALS.includes(here.final)) continue;
+    chars[i] = compose({ ...here, final: '' });
+    chars[i + 1] = compose({ ...next, initial: here.final });
+  }
+  return chars.join('');
+}
+
+// A double final keeps only one of its two consonants. This keeps the other one (닭 → 달, not 닥).
+function otherHalfOfDoubleFinal(written, spoken) {
+  return changedPositions(written, spoken).flatMap((index) => {
+    const pair = DOUBLE_FINALS[decompose(written[index]).final];
+    const parts = decompose(spoken[index]);
+    if (!pair || parts.final === '' || !pair.includes(parts.final)) return [];
+    return [replaceAt(spoken, index, compose({ ...parts, final: pair.replace(parts.final, '') }))];
+  });
+}
+
+// Mixes of the written and spoken forms, one syllable at a time (좋다 / 조타 → 조다, 좋타).
+function hybrids(written, spoken) {
+  const changed = changedPositions(written, spoken);
+  if (changed.length < 2) return [];
+  return changed.flatMap((index) => [replaceAt(spoken, index, written[index]), replaceAt(written, index, spoken[index])]);
+}
+
+// Near-miss consonants in the spoken form. The sound that actually changed is swapped first (국물 → 군물, 굼물),
+// then the syllables next to it, then anything else.
+function lookalikes(written, spoken) {
+  const changed = changedPositions(written, spoken);
+  const isChanged = (index) => changed.includes(index);
+  const isBeside = (index) => !isChanged(index) && (isChanged(index - 1) || isChanged(index + 1));
+  const moved = ({ index, slot }) => isChanged(index) && decompose(written[index])[slot] !== decompose(spoken[index])[slot];
+
+  const slots = spoken
+    .map((_, index) => index)
+    .filter((index) => isHangulSyllable(spoken[index]))
+    .flatMap((index) => [
+      { index, slot: 'final' },
+      { index, slot: 'initial' },
+    ]);
+  const tiers = [
+    slots.filter(moved),
+    slots.filter(({ index }) => isBeside(index)),
+    slots.filter((target) => isChanged(target.index) && !moved(target)),
+    slots.filter(({ index }) => !isChanged(index) && !isBeside(index)),
+  ];
+
+  return tiers.flatMap((tier) =>
+    shuffle(
+      tier.flatMap(({ index, slot }) => {
+        const parts = decompose(spoken[index]);
+        return [...(NEIGHBOURS[slot][parts[slot]] ?? '')].map((jamo) => replaceAt(spoken, index, compose({ ...parts, [slot]: jamo })));
+      }),
+    ),
+  );
+}
+
+// The correct pronunciation plus up to three tempting wrong ones, shuffled. Wrong answers are taken in this
+// order: the spelling as written, half-applied sound rules, then near-miss consonants.
+export function soundOptions(text, { output, rules }) {
+  const written = [...text];
+  const spoken = [...output];
+  const candidates = [
+    text,
+    ...partialRules(text, rules),
+    plainLiaison(text),
+    ...otherHalfOfDoubleFinal(written, spoken),
+    ...shuffle(hybrids(written, spoken)),
+    ...lookalikes(written, spoken),
+  ];
+
+  const wrong = [];
+  for (const candidate of candidates) {
+    if (candidate !== output && !wrong.includes(candidate)) wrong.push(candidate);
+    if (wrong.length === 3) break;
+  }
+  return shuffle([output, ...wrong]);
+}

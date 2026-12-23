@@ -1,0 +1,55 @@
+import { CARDS } from '../../data/similar.js';
+
+export const ROUND_SIZE = 10;
+
+export const GAMES = [
+  {
+    id: 'particle-rush',
+    href: '#/particle-rush',
+    title: 'Particle Rush',
+    blurb: 'Pick the particle that fits each noun before 60 seconds run out.',
+    format: '60 seconds',
+    best: (count) => `${count} correct`,
+  },
+  {
+    id: 'sound-detective',
+    href: '#/sound-detective',
+    title: 'Sound Detective',
+    blurb: 'Pick how a word is really pronounced, then see which sound rules did it.',
+    format: `${ROUND_SIZE} questions`,
+    best: (count) => `${count} of ${ROUND_SIZE}`,
+  },
+  {
+    id: 'politeness-ladder',
+    href: '#/politeness-ladder',
+    title: 'Politeness Ladder',
+    blurb: 'Pick the verb form that fits who you are talking to.',
+    format: `${ROUND_SIZE} questions`,
+    best: (count) => `${count} of ${ROUND_SIZE}`,
+  },
+  {
+    id: 'nuance-cards',
+    href: '#/nuance-cards',
+    title: 'Nuance Cards',
+    blurb: 'Compare look-alike grammar side by side, then take a short quiz.',
+    format: `${CARDS.length} cards`,
+    best: (count) => `${count} of ${CARDS.length} mastered`,
+  },
+];
+
+export const TOOLS = [
+  {
+    id: 'sentence-check',
+    href: '#/sentence-check',
+    title: 'Sentence Check',
+    blurb: 'Check the particles in a sentence you wrote.',
+  },
+  {
+    id: 'pron-lab',
+    href: '#/pron-lab',
+    title: 'Pronunciation Lab',
+    blurb: 'See how any Korean text is really pronounced, and why.',
+  },
+];
+
+export const entry = (id) => [...GAMES, ...TOOLS].find((item) => item.id === id);

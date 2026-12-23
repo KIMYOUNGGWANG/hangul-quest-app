@@ -1,0 +1,84 @@
+import { h } from './ui/shared/dom.js';
+import { closeLevelUp } from './ui/shared/notify.js';
+import { mountTopbar, setChrome } from './ui/shared/shell.js';
+
+// Hash routes, so the app works from any static host and any sub-folder. Each screen loads when first opened.
+const ROUTES = [
+  [/^\/$/, () => import('./ui/home.js')],
+  [/^\/particle-rush$/, () => import('./ui/particle-rush.js')],
+  [/^\/sound-detective$/, () => import('./ui/sound-detective.js')],
+  [/^\/politeness-ladder$/, () => import('./ui/politeness-ladder.js')],
+  [/^\/nuance-cards(?:\/([\w-]+))?(?:\/(quiz))?$/, () => import('./ui/nuance-cards.js')],
+  [/^\/sentence-check$/, () => import('./ui/sentence-check.js')],
+  [/^\/pron-lab$/, () => import('./ui/pron-lab.js')],
+  [/^\/progress$/, () => import('./ui/progress.js')],
+  [/^\/credits$/, () => import('./ui/credits.js')],
+];
+
+const main = document.getElementById('main');
+let screen = null;
+let visit = 0;
+
+function problem(title, text, retry) {
+  main.replaceChildren(
+    h(
+      'div',
+      { class: 'screen' },
+      h('header', { class: 'screen-head' }, h('h1', { tabindex: '-1' }, title), h('p', { class: 'lede' }, text)),
+      h(
+        'div',
+        { class: 'actions' },
+        retry && h('button', { class: 'btn btn--primary', type: 'button', onclick: show }, 'Try again'),
+        h('a', { class: retry ? 'btn' : 'btn btn--primary', href: '#/' }, 'Go to home'),
+      ),
+    ),
+  );
+  return { title };
+}
+
+async function show() {
+  const ticket = ++visit;
+  const arriving = screen !== null;
+  const path = location.hash.startsWith('#/') ? location.hash.slice(1) : '/';
+  const route = ROUTES.find(([pattern]) => pattern.test(path));
+
+  let module = null;
+  if (route) {
+    try {
+      module = await route[1]();
+    } catch (error) {
+      console.error(error);
+    }
+    if (ticket !== visit) return;
+  }
+
+  screen?.unmount?.();
+  closeLevelUp();
+  main.replaceChildren();
+
+  if (!route) {
+    screen = problem('Page not found', 'That address does not match any screen in Hangul Quest.', false);
+  } else if (!module) {
+    screen = problem('This screen could not load', 'Its files did not arrive. Check your connection, then try again.', true);
+  } else {
+    try {
+      screen = module.mount(main, path.match(route[0]).slice(1));
+    } catch (error) {
+      console.error(error);
+      screen = problem('This screen hit a problem', 'Something went wrong while opening it. Trying again may help.', true);
+    }
+  }
+
+  setChrome(screen);
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  if (arriving) main.querySelector('h1')?.focus();
+}
+
+document.querySelector('.skip-link').addEventListener('click', (event) => {
+  event.preventDefault();
+  main.focus();
+});
+
+mountTopbar();
+window.addEventListener('hashchange', show);
+show();
