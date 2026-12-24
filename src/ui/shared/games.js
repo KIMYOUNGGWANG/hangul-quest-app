@@ -5,6 +5,14 @@ export const ROUND_SIZE = 10;
 
 export const GAMES = [
   {
+    id: 'first-words',
+    href: '#/first-words',
+    title: 'First Words',
+    blurb: 'Read or hear an everyday word, then pick what it means.',
+    format: `${ROUND_SIZE} questions`,
+    best: (count) => `${count} of ${ROUND_SIZE}`,
+  },
+  {
     id: 'particle-rush',
     href: '#/particle-rush',
     title: 'Particle Rush',

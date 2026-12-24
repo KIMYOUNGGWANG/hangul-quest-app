@@ -25,13 +25,13 @@ function meter({ label, value, share, note, done = false }) {
 }
 
 export function goalMeter(state) {
-  const left = state.dailyGoal - state.todayXp;
+  const left = state.goal - state.todayAnswered;
   return meter({
     label: 'Daily goal',
-    value: `${state.todayXp} / ${state.dailyGoal} XP`,
-    share: state.todayXp / state.dailyGoal,
+    value: `${state.todayAnswered} / ${state.goal} questions`,
+    share: state.todayAnswered / state.goal,
     done: left <= 0,
-    note: left > 0 ? `${left} XP to go today.` : 'Goal reached. Anything more today is a bonus.',
+    note: left > 0 ? `${count(left, 'question')} to go today. Right or wrong, each one counts.` : 'Goal reached. Anything more today is a bonus.',
   });
 }
 

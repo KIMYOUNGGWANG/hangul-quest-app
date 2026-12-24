@@ -713,18 +713,12 @@ main {
   gap: var(--space-2);
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-pill);
-  background: var(--ink);
-  color: var(--paper);
-  font: var(--w-bold) var(--text-sm) / var(--lh-snug) var(--font-display);
-  box-shadow: var(--shadow-pop);
-  animation: toast-in var(--dur-base) var(--ease-spring) both;
-}
-
-.toast--xp {
   background: var(--accent);
   color: var(--on-accent);
-  font-size: var(--text-md);
+  font: var(--w-bold) var(--text-md) / var(--lh-snug) var(--font-display);
   font-variant-numeric: tabular-nums;
+  box-shadow: var(--shadow-pop);
+  animation: toast-in var(--dur-base) var(--ease-spring) both;
 }
 
 .toast.is-leaving {
@@ -1238,6 +1232,28 @@ main {
   color: var(--error-deep);
 }
 
+.news {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+}
+
+.news:empty {
+  display: none;
+}
+
+.news__line {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--paper);
+  font: var(--w-bold) var(--text-sm) / var(--lh-snug) var(--font-display);
+  animation: rise var(--dur-base) var(--ease-out);
+}
+
 .feedback {
   display: grid;
   gap: var(--space-3);
@@ -1312,6 +1328,10 @@ main {
 
 .feedback__actions .hint {
   color: var(--ink);
+}
+
+.feedback .stack:empty {
+  display: none;
 }
 
 .rules {

@@ -2,8 +2,7 @@ import { xpForLevel } from '../../store.js';
 import { h } from './dom.js';
 import { icon } from './icons.js';
 
-const TOAST_MS = 2600;
-const XP_TOAST_MS = 1100;
+const TOAST_MS = 1100;
 const LEAVE_MS = 200;
 
 const toasts = document.getElementById('toasts');
@@ -14,14 +13,12 @@ export function announce(text) {
   announcer.textContent = text;
 }
 
-// Toasts are visual only (their container is aria-hidden); anything worth hearing also goes through announce().
-// A new XP toast replaces the one on screen, so a fast run of answers never stacks them.
-function toast(content, { tone = 'plain', ms = TOAST_MS } = {}) {
-  if (tone === 'xp') toasts.querySelector('.toast--xp')?.remove();
-  const node = h('div', { class: `toast toast--${tone}` }, content);
-  toasts.append(node);
-  setTimeout(() => node.classList.add('is-leaving'), ms);
-  setTimeout(() => node.remove(), ms + LEAVE_MS);
+// Visual only (the container is aria-hidden). A new toast replaces the one on screen, so a fast run of answers never stacks them.
+function toast(...content) {
+  const node = h('div', { class: 'toast' }, content);
+  toasts.replaceChildren(node);
+  setTimeout(() => node.classList.add('is-leaving'), TOAST_MS);
+  setTimeout(() => node.remove(), TOAST_MS + LEAVE_MS);
 }
 
 export function closeLevelUp() {
@@ -53,17 +50,21 @@ export function showLevelUp(level) {
   announce(`Level up. You reached level ${level}.`);
 }
 
-// What one correct answer earned. A timed round passes holdLevelUp and shows the level-up at its end instead.
-export function celebrate(result, { holdLevelUp = false } = {}) {
-  if (!result.correct) return;
-  const bonus = result.multiplier > 1 ? ` ×${result.multiplier}` : '';
-  toast([icon('bolt'), `+${result.xp} XP${bonus}`], { tone: 'xp', ms: XP_TOAST_MS });
-
-  const news = [];
-  for (const badge of result.newBadges) news.push(`Badge earned: ${badge.name}`);
+// Badges and the daily goal, one line each. The game shows them in the page, where they cover nothing.
+export function newsFrom(result) {
+  const news = result.newBadges.map((badge) => `Badge earned: ${badge.name}`);
   if (result.goalReached) news.push('Daily goal reached');
-  for (const line of news) toast(line);
+  return news;
+}
+
+// What one answer earned. The feedback panel already states the XP, so only a round that skips the panel (`quick`) gets the toast.
+// A timed round passes holdLevelUp and shows the level-up at its end instead.
+export function celebrate(result, { holdLevelUp = false, quick = false } = {}) {
+  const news = newsFrom(result);
   if (news.length > 0) announce(`${news.join('. ')}.`);
+  if (!result.correct) return;
+
+  if (quick) toast(icon('bolt'), `+${result.xp} XP`, result.multiplier > 1 && ` ×${result.multiplier}`);
 
   if (result.leveledTo && !holdLevelUp) showLevelUp(result.leveledTo);
 }

@@ -1,4 +1,4 @@
-// Common everyday nouns for particle practice.
+// Common everyday nouns for First Words and particle practice.
 // Mix of words with and without a final consonant (batchim), including many ending in ㄹ.
 export const NOUNS = [
   // Food & drink

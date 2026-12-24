@@ -151,6 +151,45 @@ export function soundOptions(text, { output, rules }) {
   return shuffle([output, ...wrong]);
 }
 
+// Words whose English could pass for each other's, beyond the ones that share an English word.
+const NEAR_MEANINGS = [
+  ['엄마', '어머니'],
+  ['아빠', '아버지'],
+  ['아이', '아기'],
+  ['밥', '음식'],
+  ['고기', '불고기'],
+  ['술', '맥주'],
+  ['차', '녹차'], // 차 is also tea
+  ['시장', '가게'],
+  ['마을', '시골'],
+  ['회사', '일'],
+  ['점심', '오후'],
+  ['저녁', '밤'],
+  ['여행', '휴가', '방학'],
+  ['문제', '시험', '숙제'],
+  ['노래', '음악'],
+];
+
+const englishWords = ({ en }) => en.toLowerCase().match(/[a-z]{3,}/g) ?? [];
+const overlaps = (a, b) =>
+  englishWords(a).some((word) => englishWords(b).includes(word)) || NEAR_MEANINGS.some((group) => group.includes(a.word) && group.includes(b.word));
+
+// The meaning of a noun plus three wrong ones, shuffled. One comes from a word that shares a syllable when there is one,
+// so reading only part of the word is not enough. No two options overlap in meaning.
+export function meaningOptions(noun, nouns) {
+  const pool = shuffle(nouns.filter((item) => item !== noun));
+  const chosen = [noun];
+  const take = (candidates, size) => {
+    for (const item of candidates) {
+      if (chosen.length === size) return;
+      if (!chosen.some((other) => overlaps(item, other))) chosen.push(item);
+    }
+  };
+  take(pool.filter(({ word }) => [...word].some((syllable) => noun.word.includes(syllable))), 2);
+  take(pool.filter((item) => !chosen.includes(item)), 4);
+  return shuffle(chosen.map(({ en }) => en));
+}
+
 const BASIC = { initial: 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ', medial: 'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ', final: 'ㄱㄴㄷㄹㅁㅂㅇ' };
 
 // Vowels that most speakers no longer tell apart, so neither may be offered as a wrong answer for the other.

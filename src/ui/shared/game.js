@@ -1,12 +1,14 @@
 import { comboMultiplier, startSession } from '../../store.js';
+import { copyText } from './copy.js';
 import { h, ko, mixed } from './dom.js';
 import { icon } from './icons.js';
-import { announce, celebrate, showLevelUp } from './notify.js';
+import { announce, celebrate, newsFrom, showLevelUp } from './notify.js';
 import { stopSpeaking } from './speech.js';
 import { inDays, setFill, stamp, track } from './widgets.js';
 
 const TICK_MS = 100;
 const CORRECT_BEAT_MS = 420;
+const NEWS_MS = 2600;
 const LOW_TIME_S = 10;
 const COMBO_PIPS = 6;
 const REVIEW_MAX = 8;
@@ -57,6 +59,7 @@ export function mountGame(main, config) {
   let lastTick = 0;
   let ticker = null;
   let beat = null;
+  let newsUntil;
 
   function showIntro() {
     const note = config.intro.note();
@@ -92,6 +95,7 @@ export function mountGame(main, config) {
       hud: h('div', { class: 'hud' }, lead, stat('Correct', scoreValue), stat('Combo', comboValue, h('span', { class: 'pips', 'aria-hidden': 'true' }, pips))),
       prompt: h('div', { class: 'prompt', tabindex: '-1' }),
       options: h('div', { class: config.pair ? 'options options--pair' : 'options', role: 'group', 'aria-label': 'Answers' }),
+      news: h('div', { class: 'news' }),
       feedback: h('div', { role: 'status' }),
     };
   }
@@ -106,9 +110,10 @@ export function mountGame(main, config) {
     multiplier = 1;
     pendingLevel = null;
     warned = false;
+    newsUntil = 0;
     remaining = (config.seconds ?? 0) * 1000;
     view = buildView();
-    body.replaceChildren(view.hud, view.prompt, view.options, view.feedback);
+    body.replaceChildren(view.hud, view.prompt, view.options, view.news, view.feedback);
     ask(refocus);
   }
 
@@ -181,6 +186,7 @@ export function mountGame(main, config) {
     view.prompt.replaceChildren(...[question.prompt].flat());
     view.options.replaceChildren(...view.buttons);
     view.feedback.replaceChildren();
+    if (performance.now() >= newsUntil) view.news.replaceChildren();
     renderHud();
     if (refocus) view.prompt.focus({ preventScroll: true });
     view.hud.scrollIntoView({ block: 'nearest' });
@@ -206,6 +212,7 @@ export function mountGame(main, config) {
     });
     question.reveal?.();
     renderHud();
+    showNews(result);
 
     if (correct && config.autoAdvance) {
       view.feedback.replaceChildren(h('p', { class: 'sr-only' }, 'Correct: ', ko(question.answerText)));
@@ -216,7 +223,27 @@ export function mountGame(main, config) {
     }
 
     if (timed && result.leveledTo) pendingLevel = result.leveledTo;
-    celebrate(result, { holdLevelUp: timed });
+    celebrate(result, { holdLevelUp: timed, quick: config.autoAdvance });
+  }
+
+  // Stays until the next question. A round that moves on by itself keeps it long enough to read.
+  function showNews(result) {
+    const lines = newsFrom(result);
+    if (lines.length === 0) return;
+    view.news.replaceChildren(...lines.map((line) => h('p', { class: 'news__line' }, icon('check'), line)));
+    newsUntil = config.autoAdvance ? performance.now() + NEWS_MS : 0;
+  }
+
+  // Everything needed to find and judge the question, as plain text for a messenger. Nothing is sent from here.
+  function reportText(picked) {
+    return [
+      'Something looks wrong in Hangul Quest:',
+      `Question: ${question.review.q}`,
+      `Choices: ${question.options.map(({ value }) => value).join(' / ')}`,
+      `I picked: ${picked.value}`,
+      `The app says: ${question.answer}`,
+      `ID: ${question.key}`,
+    ].join('\n');
   }
 
   function comesBack({ review }, correct) {
@@ -229,6 +256,11 @@ export function mountGame(main, config) {
   function showFeedback(picked, correct, result) {
     const last = round.total !== undefined && asked >= round.total;
     const proceed = h('button', { class: 'btn btn--primary', type: 'button', onclick: next }, last ? 'See results' : 'Continue');
+    const copied = h('div', { class: 'stack' });
+    const report = async () => {
+      await copyText(reportText(picked), copied, { done: 'Copied. Paste it in a message to whoever shared this app with you.', what: 'report' });
+      copied.scrollIntoView({ block: 'nearest' });
+    };
     view.feedback.replaceChildren(
       h(
         'div',
@@ -242,7 +274,8 @@ export function mountGame(main, config) {
         ),
         !correct && h('p', { class: 'feedback__answer' }, 'Answer: ', h('strong', { lang: 'ko' }, question.answerText)),
         h('div', { class: 'feedback__body' }, question.explain(picked.value, correct)),
-        h('div', { class: 'feedback__actions' }, proceed, timed && h('span', { class: 'hint' }, 'The clock is paused.'), comesBack(result, correct)),
+        h('div', { class: 'feedback__actions' }, proceed, h('button', { class: 'btn btn--small', type: 'button', onclick: report }, 'This looks wrong'), timed && h('span', { class: 'hint' }, 'The clock is paused.'), comesBack(result, correct)),
+        copied,
       ),
     );
     proceed.focus({ preventScroll: true });

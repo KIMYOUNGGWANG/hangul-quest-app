@@ -1,5 +1,6 @@
 import { dueKeys } from '../engine/review.js';
 import { REVIEW, dropReviews, getState } from '../store.js';
+import { recall as recallWord } from './first-words.js';
 import { recall as recallLetter } from './hangul.js';
 import { recall as recallCard } from './nuance-cards.js';
 import { recall as recallParticle } from './particle-rush.js';
@@ -15,6 +16,7 @@ const TITLE = 'Review';
 
 // Questions from different games are mixed, so each one says what to do. Particle Rush questions already do.
 const SOURCES = {
+  'first-words': { recall: recallWord, task: 'Pick what this means.' },
   'particle-rush': { recall: recallParticle },
   'sound-detective': { recall: recallSound, task: 'Pick how this is really pronounced.' },
   'politeness-ladder': { recall: recallSituation, task: 'Pick the form that fits the situation.' },

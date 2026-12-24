@@ -5,6 +5,7 @@ import { mountTopbar, setChrome } from './ui/shared/shell.js';
 // Hash routes, so the app works from any static host and any sub-folder. Each screen loads when first opened.
 const ROUTES = [
   [/^\/$/, () => import('./ui/home.js')],
+  [/^\/first-words(?:\/(read|listen))?$/, () => import('./ui/first-words.js')],
   [/^\/particle-rush$/, () => import('./ui/particle-rush.js')],
   [/^\/sound-detective$/, () => import('./ui/sound-detective.js')],
   [/^\/politeness-ladder$/, () => import('./ui/politeness-ladder.js')],

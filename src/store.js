@@ -4,10 +4,14 @@ import { addDays, dayKey, isEntry, missed, recalled } from './engine/review.js';
 
 const KEY = 'hq.v1';
 export const REVIEW = 'review';
-const DEFAULT_DAILY_GOAL = 50;
 
 export const BASE_XP = 10;
-export const DAILY_GOALS = [30, 50, 100, 150];
+
+// Questions to answer in a day, right or wrong. One round of most games is 10.
+export const DAILY_GOALS = [10, 20, 30, 50];
+const DEFAULT_DAILY_GOAL = 20;
+// Up to v4 the goal was in XP, saved as `dailyGoal`. Each old choice becomes the one in the same place.
+const GOAL_FROM_XP = new Map([[30, 10], [50, 20], [100, 30], [150, 50]]);
 
 // Level curve: going from level n to n + 1 costs 100 × n XP, so each level takes a little longer.
 // Total XP at which level L starts = 100 × (1 + 2 + … + (L − 1)) = 50 × L × (L − 1):
@@ -43,6 +47,7 @@ export const BADGES = [
   { id: 'combo-10', name: '10-Combo', glyph: '10연속', how: 'Get 10 right in a row.', target: 10, count: (state) => state.maxCombo },
   { id: 'streak-3', name: 'Streak 3', glyph: '3일', how: 'Practice 3 days in a row.', target: 3, count: (state) => state.streak },
   { id: 'streak-7', name: 'Streak 7', glyph: '7일', how: 'Practice 7 days in a row.', target: 7, count: (state) => state.streak },
+  { id: 'word-collector', name: 'Word Collector', glyph: '단어', how: 'Get 50 right in First Words.', target: 50, count: correctIn('first-words') },
   { id: 'particle-pro', name: 'Particle Pro', glyph: '조사', how: 'Get 100 right in Particle Rush.', target: 100, count: correctIn('particle-rush') },
   { id: 'sound-sleuth', name: 'Sound Sleuth', glyph: '소리', how: 'Get 30 right in Sound Detective.', target: 30, count: correctIn('sound-detective') },
   { id: 'polite-pro', name: 'Polite Pro', glyph: '높임', how: 'Get 30 right in Politeness Ladder.', target: 30, count: correctIn('politeness-ladder') },
@@ -107,7 +112,7 @@ const tally = (value) =>
 const schedule = (value) => Object.fromEntries(Object.entries(value && typeof value === 'object' ? value : {}).filter(([, item]) => isEntry(item)));
 
 // Stored data can be missing, hand-edited or from an older build, so every field is rebuilt from it.
-// Days are local calendar days: today's XP resets at midnight, and a streak survives only if the
+// Days are local calendar days: today's count resets at midnight, and a streak survives only if the
 // last correct answer was today or yesterday.
 function parse(json) {
   let saved;
@@ -126,8 +131,8 @@ function parse(json) {
   return {
     xp,
     level: levelForXp(xp),
-    dailyGoal: DAILY_GOALS.includes(saved.dailyGoal) ? saved.dailyGoal : DEFAULT_DAILY_GOAL,
-    todayXp: sameDay ? whole(saved.todayXp) : 0,
+    goal: DAILY_GOALS.includes(saved.goal) ? saved.goal : (GOAL_FROM_XP.get(saved.dailyGoal) ?? DEFAULT_DAILY_GOAL),
+    todayAnswered: sameDay ? whole(saved.todayAnswered) : 0,
     todayDate: today,
     streak: lastActive === today || lastActive === addDays(today, -1) ? whole(saved.streak) : 0,
     lastActive,
@@ -168,7 +173,7 @@ export const practicedToday = (state) => state.lastActive === state.todayDate;
 
 export function setDailyGoal(goal) {
   commit((state) => {
-    state.dailyGoal = goal;
+    state.goal = goal;
   });
 }
 
@@ -222,6 +227,12 @@ export function dropReviews(keys) {
   });
 }
 
+// Counts one answered question, and says whether it is the one that reaches today's goal.
+function countToday(state) {
+  state.todayAnswered += 1;
+  return state.todayAnswered === state.goal;
+}
+
 // One play-through of a game. The combo belongs to the session, so leaving a game ends the run.
 export function startSession(gameId) {
   const totals = { xp: 0, maxCombo: 0, badges: [] };
@@ -240,7 +251,7 @@ export function startSession(gameId) {
         combo = 0;
         return commit((state) => {
           state.review[key] = missed(state.todayDate);
-          return { correct, xp: 0, multiplier: 1, leveledTo: null, newBadges: [], goalReached: false, review: state.review[key] };
+          return { correct, xp: 0, multiplier: 1, leveledTo: null, newBadges: [], goalReached: countToday(state), review: state.review[key] };
         });
       }
 
@@ -251,9 +262,8 @@ export function startSession(gameId) {
       totals.maxCombo = Math.max(totals.maxCombo, combo);
 
       return commit((state) => {
-        const before = { level: state.level, todayXp: state.todayXp };
+        const levelBefore = state.level;
         state.xp += xp;
-        state.todayXp += xp;
         state.level = levelForXp(state.xp);
         if (state.lastActive !== state.todayDate) {
           state.streak += 1;
@@ -278,9 +288,9 @@ export function startSession(gameId) {
           review,
           xp,
           multiplier,
-          leveledTo: state.level > before.level ? state.level : null,
+          leveledTo: state.level > levelBefore ? state.level : null,
           newBadges,
-          goalReached: before.todayXp < state.dailyGoal && state.todayXp >= state.dailyGoal,
+          goalReached: countToday(state),
         };
       });
     },

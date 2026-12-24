@@ -55,15 +55,18 @@ export function voiceNote() {
 
 // A Listen button for `getText()`. It appears only once a Korean voice is found; otherwise a short note takes its place,
 // unless `quiet`. For lists, `label` names each button for screen readers and leaves only the icon.
-export function listenControl(getText, { quiet = false, label = null } = {}) {
+// `autoplay` also says it once on arrival; `onNoVoice` runs when there is no Korean voice.
+export function listenControl(getText, { quiet = false, label = null, autoplay = false, onNoVoice } = {}) {
   const slot = h('div', { class: 'listen' });
   koreanVoice().then((voice) => {
     if (!voice) {
       if (!quiet) slot.append(h('p', { class: 'hint' }, NO_VOICE));
+      onNoVoice?.();
       return;
     }
     const button = h('button', { class: 'btn btn--small', type: 'button', 'aria-label': label, onclick: () => speak(getText(), voice, button) }, icon('speaker'), !label && 'Listen');
     slot.append(button);
+    if (autoplay && slot.isConnected) speak(getText(), voice, button);
   });
   return slot;
 }

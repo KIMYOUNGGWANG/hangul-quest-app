@@ -118,7 +118,7 @@ function quiz(main, step) {
     lede: 'Pick how this is read.',
     unit: (total) => `of ${total} correct`,
     exits: [
-      following ? { href: `${info.href}/${following.id}`, label: `Next: ${following.title}` } : { href: entry('particle-rush').href, label: 'Play Particle Rush' },
+      following ? { href: `${info.href}/${following.id}`, label: `Next: ${following.title}` } : { href: entry('first-words').href, label: 'Next: First Words' },
       { href: lessonHref, label: 'Back to the letters' },
     ],
     createRound() {

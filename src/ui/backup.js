@@ -1,4 +1,5 @@
 import { getState, progressCode, readCode, replaceProgress } from '../store.js';
+import { copyText } from './shared/copy.js';
 import { h } from './shared/dom.js';
 import { icon } from './shared/icons.js';
 import { mayBeErased } from './shared/install.js';
@@ -17,17 +18,7 @@ export function backupSection(onRestored) {
   const result = h('div', { class: 'stack', role: 'status' });
   const input = h('input', { class: 'input', id: 'progress-code', type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'HQ1-…' });
 
-  async function copy() {
-    const code = progressCode();
-    try {
-      await navigator.clipboard.writeText(code);
-      copied.replaceChildren(h('p', { class: 'done' }, icon('check'), 'Copied. Keep it somewhere safe, like your notes.'));
-    } catch {
-      const field = h('input', { class: 'input', type: 'text', readonly: true, value: code, 'aria-label': 'Your progress code' });
-      copied.replaceChildren(h('p', { class: 'hint' }, 'This browser did not allow copying. Select the code and copy it yourself.'), field);
-      field.select();
-    }
-  }
+  const copy = () => copyText(progressCode(), copied, { done: 'Copied. Keep it somewhere safe, like your notes.', what: 'progress code' });
 
   function check(event) {
     event.preventDefault();

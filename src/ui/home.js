@@ -31,6 +31,7 @@ const ladder = (verb) => ['casual', 'polite', 'formal'].map((form) => conjugate(
 
 // Each tile opens with one real line from its game instead of an icon. Only short items are drawn, so it fits on one line.
 const SAMPLES = {
+  'first-words': () => [short(NOUNS, (noun) => noun.word, 2).word, ' = ', h('span', { class: 'slot' }, '?')],
   'particle-rush': () => [
     short(NOUNS, (noun) => noun.word, 3).word,
     h('span', { class: 'slot' }, pick(Object.values(PARTICLE_PAIRS)).join(' / ')),
@@ -104,9 +105,11 @@ export function mount(main) {
   // Shown first to newcomers and to anyone partway through; everyone else finds it under Tools.
   const learning = steps < STEPS.length && (state.xp === 0 || (state.correct[LEARN.id] ?? 0) > 0);
   const learnTile = (feature) => tile(LEARN, [`${steps} of ${STEPS.length} steps finished`], feature);
-  const gameTiles = GAMES.map((game, index) => {
+  // Readers fresh from Learn Hangul are pointed to words until they earn that badge; everyone else to Particle Rush.
+  const featured = steps === STEPS.length && !state.badges.includes('word-collector') ? 'first-words' : 'particle-rush';
+  const gameTiles = GAMES.map((game) => {
     const best = state.best[game.id] ?? 0;
-    return tile(game, best > 0 ? [game.format, `Best: ${game.best(best)}`] : [game.format], due === 0 && !learning && index === 0);
+    return tile(game, best > 0 ? [game.format, `Best: ${game.best(best)}`] : [game.format], due === 0 && !learning && game.id === featured);
   });
 
   main.append(

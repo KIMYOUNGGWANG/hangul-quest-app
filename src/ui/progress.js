@@ -75,7 +75,7 @@ export function mount(main, [part] = []) {
           h(
             'div',
             { class: 'seg', role: 'radiogroup', 'aria-labelledby': 'goal-label' },
-            h('p', { class: 'seg__legend', id: 'goal-label' }, 'Change your daily goal'),
+            h('p', { class: 'seg__legend', id: 'goal-label' }, 'Questions a day'),
             h(
               'div',
               { class: 'seg__choices' },
@@ -83,8 +83,8 @@ export function mount(main, [part] = []) {
                 h(
                   'label',
                   { class: 'seg__choice' },
-                  h('input', { type: 'radio', name: 'daily-goal', value, checked: value === state.dailyGoal, onchange: () => chooseGoal(value) }),
-                  h('span', { class: 'seg__face' }, icon('check'), `${value} XP`),
+                  h('input', { type: 'radio', name: 'daily-goal', value, checked: value === state.goal, onchange: () => chooseGoal(value) }),
+                  h('span', { class: 'seg__face' }, icon('check'), value),
                 ),
               ),
             ),
