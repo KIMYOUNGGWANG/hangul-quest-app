@@ -1232,6 +1232,70 @@ main {
   color: var(--error-deep);
 }
 
+/* Leaves room for the blocks and the Check button on a phone */
+.prompt:has(+ .builder) {
+  min-height: 0;
+}
+
+.builder {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.builder__line,
+.builder__bank {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-2);
+}
+
+.builder__line {
+  position: relative;
+  min-height: calc(2 * var(--tap) + 2 * var(--space-4));
+  padding: var(--space-3);
+  border: var(--stroke) dashed var(--ink-faint);
+  border-radius: var(--radius-lg);
+}
+
+.builder__line[data-state="correct"] {
+  --mark: var(--success-deep);
+  background: var(--success-wash);
+}
+
+.builder__line[data-state="wrong"] {
+  --mark: var(--error-deep);
+  background: var(--error-wash);
+}
+
+.builder__line[data-state] {
+  border: var(--stroke) solid var(--mark);
+}
+
+.builder__line > .hint {
+  margin-inline: auto;
+  text-align: center;
+}
+
+.builder__mark {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  color: var(--mark);
+}
+
+.block {
+  padding-inline: var(--space-3);
+  font: var(--w-bold) var(--text-md) / var(--lh-ko) var(--font-ko);
+}
+
+.block[aria-pressed="true"],
+.builder__bank .block:disabled {
+  --face: var(--sunken);
+  --face-ink: var(--ink-faint);
+  --rim: var(--line);
+}
+
 .news {
   display: grid;
   justify-items: center;

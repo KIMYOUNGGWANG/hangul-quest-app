@@ -13,12 +13,28 @@ export const GAMES = [
     best: (count) => `${count} of ${ROUND_SIZE}`,
   },
   {
+    id: 'numbers',
+    href: '#/numbers',
+    title: 'Numbers',
+    blurb: 'Say and hear prices, times, counts, ages and dates.',
+    format: `${ROUND_SIZE} questions`,
+    best: (count) => `${count} of ${ROUND_SIZE}`,
+  },
+  {
     id: 'particle-rush',
     href: '#/particle-rush',
     title: 'Particle Rush',
     blurb: 'Pick the particle that fits each noun before 60 seconds run out.',
     format: '60 seconds',
     best: (count) => `${count} correct`,
+  },
+  {
+    id: 'sentences',
+    href: '#/sentences',
+    title: 'Sentence Builder',
+    blurb: 'Put Korean words in order to say an English sentence.',
+    format: `${ROUND_SIZE} questions`,
+    best: (count) => `${count} of ${ROUND_SIZE}`,
   },
   {
     id: 'sound-detective',

@@ -12,7 +12,7 @@ const ANNOUNCE_AFTER_MS = 700;
 const EXAMPLES = 4;
 
 function changes(rules) {
-  if (rules.length === 0) return [h('p', { class: 'result__text' }, 'No sound changes here: it is said the way it is written.')];
+  if (rules.length === 0) return [h('p', { class: 'result__text' }, 'No sound change found, so it is most likely said the way it is written.')];
   const used = [...new Set(rules.map((rule) => rule.id))];
   return [
     h('h2', { class: 'section-title' }, rules.length === 1 ? '1 sound change' : `${rules.length} sound changes`),
@@ -55,6 +55,7 @@ export function mount(main) {
         listen,
       ),
       ...changes(rules),
+      h('p', { class: 'hint' }, 'This follows spelling rules and a list of common exceptions. A rarer word can still be said differently, so check a dictionary when it matters.'),
     );
     announcing = setTimeout(() => announce(`Sounds like ${output}.`), ANNOUNCE_AFTER_MS);
   }

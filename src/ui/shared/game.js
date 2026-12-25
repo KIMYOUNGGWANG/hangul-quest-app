@@ -1,4 +1,5 @@
 import { comboMultiplier, startSession } from '../../store.js';
+import { blockBoard } from './blocks.js';
 import { copyText } from './copy.js';
 import { h, ko, mixed } from './dom.js';
 import { icon } from './icons.js';
@@ -32,6 +33,7 @@ const isControl = (target) => target instanceof Element && target.closest('butto
 //   replay()                                optional: label of the summary's replay button, or null for none
 // and each question is { key, prompt, options: [{ value, label? }], answer, answerText, explain(picked, correct),
 // review: { q, a }, reveal?() }. `key` is "<game id>:<id>" and is what Review stores to ask it again.
+// Instead of options a question can have `blocks` to put in order and accepts(order); `picked` is then that order.
 export function mountGame(main, config) {
   const timed = config.seconds > 0;
   const body = h('div', { class: 'game__body' });
@@ -94,7 +96,7 @@ export function mountGame(main, config) {
       buttons: [],
       hud: h('div', { class: 'hud' }, lead, stat('Correct', scoreValue), stat('Combo', comboValue, h('span', { class: 'pips', 'aria-hidden': 'true' }, pips))),
       prompt: h('div', { class: 'prompt', tabindex: '-1' }),
-      options: h('div', { class: config.pair ? 'options options--pair' : 'options', role: 'group', 'aria-label': 'Answers' }),
+      options: h('div', { role: 'group', 'aria-label': 'Answers' }),
       news: h('div', { class: 'news' }),
       feedback: h('div', { role: 'status' }),
     };
@@ -174,6 +176,29 @@ export function mountGame(main, config) {
     }
     phase = 'question';
     asked += 1;
+    if (question.blocks) showBlocks();
+    else showOptions();
+    view.prompt.replaceChildren(...[question.prompt].flat());
+    view.feedback.replaceChildren();
+    if (performance.now() >= newsUntil) view.news.replaceChildren();
+    renderHud();
+    if (refocus) view.prompt.focus({ preventScroll: true });
+    view.hud.scrollIntoView({ block: 'nearest' });
+    startClock();
+  }
+
+  function showBlocks() {
+    view.board = blockBoard(question.blocks, (order) => {
+      if (phase !== 'question') return;
+      const correct = question.accepts(order);
+      view.board.lock(correct);
+      grade(order, correct);
+    });
+    view.options.className = 'builder';
+    view.options.replaceChildren(...view.board.nodes);
+  }
+
+  function showOptions() {
     view.buttons = question.options.map((option, index) =>
       h(
         'button',
@@ -183,26 +208,13 @@ export function mountGame(main, config) {
         h('span', { class: 'option__mark' }),
       ),
     );
-    view.prompt.replaceChildren(...[question.prompt].flat());
+    view.options.className = config.pair ? 'options options--pair' : 'options';
     view.options.replaceChildren(...view.buttons);
-    view.feedback.replaceChildren();
-    if (performance.now() >= newsUntil) view.news.replaceChildren();
-    renderHud();
-    if (refocus) view.prompt.focus({ preventScroll: true });
-    view.hud.scrollIntoView({ block: 'nearest' });
-    startClock();
   }
 
   function answer(index) {
     if (phase !== 'question') return;
-    const picked = question.options[index];
-    const correct = picked.value === question.answer;
-    phase = 'feedback';
-
-    const result = session.answer(correct, question.key);
-    if (correct) score += 1;
-    else misses.push(question.review);
-
+    const picked = question.options[index].value;
     view.buttons.forEach((button, i) => {
       const isAnswer = question.options[i].value === question.answer;
       button.disabled = true;
@@ -210,6 +222,14 @@ export function mountGame(main, config) {
       if (isAnswer) button.lastChild.append(icon('check'), h('span', { class: 'sr-only' }, 'correct answer'));
       else if (i === index) button.lastChild.append(icon('x'), h('span', { class: 'sr-only' }, 'your answer, not correct'));
     });
+    grade(picked, picked === question.answer);
+  }
+
+  function grade(picked, correct) {
+    phase = 'feedback';
+    const result = session.answer(correct, question.key);
+    if (correct) score += 1;
+    else misses.push(question.review);
     question.reveal?.();
     renderHud();
     showNews(result);
@@ -239,8 +259,8 @@ export function mountGame(main, config) {
     return [
       'Something looks wrong in Hangul Quest:',
       `Question: ${question.review.q}`,
-      `Choices: ${question.options.map(({ value }) => value).join(' / ')}`,
-      `I picked: ${picked.value}`,
+      `Choices: ${(question.blocks ?? question.options.map(({ value }) => value)).join(' / ')}`,
+      `I picked: ${[picked].flat().join(' ')}`,
       `The app says: ${question.answer}`,
       `ID: ${question.key}`,
     ].join('\n');
@@ -273,7 +293,7 @@ export function mountGame(main, config) {
           correct && h('p', { class: 'feedback__xp num' }, `+${result.xp} XP`, result.multiplier > 1 && ` · ×${result.multiplier} combo`),
         ),
         !correct && h('p', { class: 'feedback__answer' }, 'Answer: ', h('strong', { lang: 'ko' }, question.answerText)),
-        h('div', { class: 'feedback__body' }, question.explain(picked.value, correct)),
+        h('div', { class: 'feedback__body' }, question.explain(picked, correct)),
         h('div', { class: 'feedback__actions' }, proceed, h('button', { class: 'btn btn--small', type: 'button', onclick: report }, 'This looks wrong'), timed && h('span', { class: 'hint' }, 'The clock is paused.'), comesBack(result, correct)),
         copied,
       ),
@@ -348,6 +368,11 @@ export function mountGame(main, config) {
   // Number keys answer. Enter starts the round or continues, unless a button or link has focus and handles it itself.
   function onKey(event) {
     if (event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
+    if (phase === 'question' && question.blocks) {
+      if (view.board.press(event.key)) event.preventDefault();
+      else if (event.key === 'Enter' && !isControl(event.target)) view.board.check();
+      return;
+    }
     if (phase === 'question' && /^[1-9]$/.test(event.key)) {
       const index = Number(event.key) - 1;
       if (index < question.options.length) {

@@ -32,10 +32,12 @@ const ladder = (verb) => ['casual', 'polite', 'formal'].map((form) => conjugate(
 // Each tile opens with one real line from its game instead of an icon. Only short items are drawn, so it fits on one line.
 const SAMPLES = {
   'first-words': () => [short(NOUNS, (noun) => noun.word, 2).word, ' = ', h('span', { class: 'slot' }, '?')],
+  numbers: () => ['3:00 = ', h('span', { class: 'slot' }, '?'), '시'],
   'particle-rush': () => [
     short(NOUNS, (noun) => noun.word, 3).word,
     h('span', { class: 'slot' }, pick(Object.values(PARTICLE_PAIRS)).join(' / ')),
   ],
+  sentences: () => '빵을 + 먹어요',
   'sound-detective': () => `${short(PRON_ITEMS, (item) => item.text, 3).text} → [ ? ]`,
   'politeness-ladder': () => ladder(short(VERBS, ladder, 12)),
   'nuance-cards': () => short(CARDS, (card) => card.title, 12).title,

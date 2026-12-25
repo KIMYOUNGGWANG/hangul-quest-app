@@ -6,7 +6,9 @@ import { mountTopbar, setChrome } from './ui/shared/shell.js';
 const ROUTES = [
   [/^\/$/, () => import('./ui/home.js')],
   [/^\/first-words(?:\/(read|listen))?$/, () => import('./ui/first-words.js')],
+  [/^\/numbers(?:\/(read|listen))?$/, () => import('./ui/numbers.js')],
   [/^\/particle-rush$/, () => import('./ui/particle-rush.js')],
+  [/^\/sentences$/, () => import('./ui/sentences.js')],
   [/^\/sound-detective$/, () => import('./ui/sound-detective.js')],
   [/^\/politeness-ladder$/, () => import('./ui/politeness-ladder.js')],
   [/^\/nuance-cards(?:\/([\w-]+))?(?:\/(quiz))?$/, () => import('./ui/nuance-cards.js')],

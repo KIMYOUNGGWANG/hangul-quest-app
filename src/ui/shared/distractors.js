@@ -190,6 +190,14 @@ export function meaningOptions(noun, nouns) {
   return shuffle(chosen.map(({ en }) => en));
 }
 
+// The answer to a Numbers question plus three wrong ones, shuffled. `field` is what the options show: 'reading' or 'text'.
+// Readings mix wrong ways to say the same number with right ways to say another one.
+export function numberOptions(item, field) {
+  const slips = field === 'reading' ? shuffle(item.slips).slice(0, 2) : [];
+  const others = shuffle(item.near.map((number) => number[field]));
+  return shuffle([item[field], ...new Set([...slips, ...others])].slice(0, 4));
+}
+
 const BASIC = { initial: 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ', medial: 'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ', final: 'ㄱㄴㄷㄹㅁㅂㅇ' };
 
 // Vowels that most speakers no longer tell apart, so neither may be offered as a wrong answer for the other.
