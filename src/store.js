@@ -144,6 +144,7 @@ function parse(json) {
     best: tally(saved.best),
     mastered: ids(saved.mastered),
     hangul: ids(saved.hangul),
+    words: ids(saved.words),
     badges: ids(saved.badges),
     review: schedule(saved.review),
     tipClosed: saved.tipClosed === true,
@@ -276,6 +277,8 @@ export function startSession(gameId) {
           state.lastActive = state.todayDate;
         }
         state.correct[source] = (state.correct[source] ?? 0) + 1;
+        const [, word] = key.match(/^first-words:([^|]+)/) ?? [];
+        if (word && !state.words.includes(word)) state.words.push(word);
         state.maxCombo = Math.max(state.maxCombo, combo);
 
         const newBadges = BADGES.filter((badge) => !state.badges.includes(badge.id) && badge.count(state) >= badge.target);

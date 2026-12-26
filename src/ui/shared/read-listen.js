@@ -3,7 +3,8 @@ import { mountGame, promptSize } from './game.js';
 import { listenControl, voiceNote } from './speech.js';
 
 // The prompt of a Listen question. The Korean stays hidden until `show`, or appears at once on a device that cannot speak it.
-export function heard(text) {
+// `rate` is the speed. `onNoVoice` replaces showing the Korean on such a device, for when that would give the answer away.
+export function heard(text, { rate, onNoVoice } = {}) {
   const slot = h('span', { class: 'slot' }, '?');
   const show = () => {
     slot.textContent = text;
@@ -13,17 +14,18 @@ export function heard(text) {
     show,
     prompt: [
       h('p', { class: 'prompt__ko', lang: 'ko', 'data-size': promptSize(text.length) }, slot),
-      listenControl(() => text, { autoplay: true, onNoVoice: show }),
+      listenControl(() => text, { autoplay: true, rate, onNoVoice: onNoVoice ?? show }),
     ],
   };
 }
 
-function chooser(main, { info, lede, modes }) {
+function chooser(main, { info, lede, modes, meter }) {
   main.append(
     h(
       'div',
       { class: 'screen' },
       h('header', { class: 'screen-head' }, h('h1', { tabindex: '-1' }, info.title), h('p', { class: 'lede' }, lede)),
+      meter && h('section', { class: 'panel', 'aria-label': 'Your progress' }, meter()),
       h(
         'ul',
         { class: 'card-list' },
@@ -47,7 +49,7 @@ function chooser(main, { info, lede, modes }) {
   return { title: info.title };
 }
 
-function play(main, mode, { info, modes, draw, question }) {
+function play(main, mode, { info, modes, draw, question, tally }) {
   const other = mode === 'read' ? 'listen' : 'read';
   const title = `${info.title}: ${modes[mode].title}`;
   const game = mountGame(main, {
@@ -55,6 +57,7 @@ function play(main, mode, { info, modes, draw, question }) {
     heading: title,
     lede: modes[mode].lede,
     unit: (total) => `of ${total} correct`,
+    tally,
     exits: [
       { href: `${info.href}/${other}`, label: `Switch to ${modes[other].title}` },
       { href: '#/', label: 'Home' },
@@ -74,5 +77,6 @@ function play(main, mode, { info, modes, draw, question }) {
 }
 
 // A game played by reading or by listening: a screen to choose, then a round. The game supplies
-// { info, lede, modes: { read, listen }, draw() -> items of one round, question(item, mode) }.
+// { info, lede, modes: { read, listen }, draw() -> items of one round, question(item, mode) },
+// and to show lasting progress, meter() -> a node for the first screen and tally() -> a line for the summary.
 export const mountReadListen = (main, mode, game) => (mode ? play(main, mode, game) : chooser(main, game));

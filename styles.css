@@ -636,6 +636,10 @@ main {
   background: var(--success);
 }
 
+.panel + .card-list {
+  margin-top: var(--space-5);
+}
+
 .brief {
   display: grid;
   gap: var(--space-3);
@@ -1594,12 +1598,13 @@ main {
 
 .letter {
   display: grid;
-  grid-template-columns: var(--space-7) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(var(--space-7), max-content) minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-3);
 }
 
 .letter__ko {
+  white-space: nowrap;
   color: var(--accent);
   font: var(--w-black) var(--text-2xl) / var(--lh-ko) var(--font-ko);
   text-align: center;

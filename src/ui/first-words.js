@@ -1,12 +1,14 @@
 import { NOUNS } from '../data/nouns.js';
 import { pronounce } from '../engine/pronounce.js';
+import { getState } from '../store.js';
 import { meaningOptions } from './shared/distractors.js';
 import { h, ko } from './shared/dom.js';
 import { promptSize } from './shared/game.js';
 import { ROUND_SIZE, entry } from './shared/games.js';
-import { shuffle } from './shared/random.js';
 import { heard, mountReadListen } from './shared/read-listen.js';
 import { listenControl } from './shared/speech.js';
+import { wordMeter } from './shared/widgets.js';
+import { knownCount, nextWords } from './shared/words.js';
 
 const info = entry('first-words');
 
@@ -53,6 +55,8 @@ export const mount = (main, [mode]) =>
     info,
     lede: `${NOUNS.length} everyday words, ${ROUND_SIZE} at a time. Words you miss come back in Review.`,
     modes: MODES,
-    draw: () => shuffle(NOUNS).slice(0, ROUND_SIZE),
+    draw: () => nextWords(getState()).slice(0, ROUND_SIZE),
+    meter: () => wordMeter(getState()),
+    tally: () => `You know ${knownCount(getState())} of ${NOUNS.length} words.`,
     question,
   });

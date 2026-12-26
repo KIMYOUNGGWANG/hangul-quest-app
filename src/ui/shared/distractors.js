@@ -151,6 +151,14 @@ export function soundOptions(text, { output, rules }) {
   return shuffle([output, ...wrong]);
 }
 
+// What a sentence means plus three wrong meanings, shuffled. Sentences that share the most words come first,
+// so catching a single word is not enough.
+export function sentenceOptions(sentence, sentences) {
+  const shared = ({ blocks }) => blocks.filter((block) => block !== '저는' && sentence.blocks.includes(block)).length;
+  const others = shuffle(sentences.filter((item) => item !== sentence)).sort((a, b) => shared(b) - shared(a));
+  return shuffle([sentence, ...others.slice(0, 3)].map(({ en }) => en));
+}
+
 // Words whose English could pass for each other's, beyond the ones that share an English word.
 const NEAR_MEANINGS = [
   ['엄마', '어머니'],

@@ -14,6 +14,7 @@ import { icon } from './shared/icons.js';
 import { mayBeErased, onHomeScreen } from './shared/install.js';
 import { pick } from './shared/random.js';
 import { count, inDays, todayBrief } from './shared/widgets.js';
+import { knownCount } from './shared/words.js';
 
 const REVIEW_TILE = {
   id: 'review',
@@ -38,6 +39,8 @@ const SAMPLES = {
     h('span', { class: 'slot' }, pick(Object.values(PARTICLE_PAIRS)).join(' / ')),
   ],
   sentences: () => '빵을 + 먹어요',
+  'speed-ears': () => '천천히 → 빨리',
+  'sound-twins': () => '달 · 딸 · 탈',
   'sound-detective': () => `${short(PRON_ITEMS, (item) => item.text, 3).text} → [ ? ]`,
   'politeness-ladder': () => ladder(short(VERBS, ladder, 12)),
   'nuance-cards': () => short(CARDS, (card) => card.title, 12).title,
@@ -117,9 +120,11 @@ export function mount(main) {
   const learning = steps < STEPS.length && (state.xp === 0 || (state.correct[LEARN.id] ?? 0) > 0);
   const learnTile = (feature) => tile(LEARN, [`${steps} of ${STEPS.length} steps finished`], feature);
   const reviewTile = (feature) => tile(REVIEW_TILE, [count(due, 'question')], feature);
+  const known = knownCount(state);
   const gameTiles = GAMES.map((game) => {
     const best = state.best[game.id] ?? 0;
-    return tile(game, best > 0 ? [game.format, `Best: ${game.best(best)}`] : [game.format], false);
+    const record = game.id === 'first-words' ? known > 0 && `${known} of ${NOUNS.length} words known` : best > 0 && `Best: ${game.best(best)}`;
+    return tile(game, [game.format, record].filter(Boolean), false);
   });
 
   main.append(

@@ -7,6 +7,8 @@ import { recall as recallParticle } from '../particle-rush.js';
 import { recall as recallSituation } from '../politeness-ladder.js';
 import { recall as recallSentence } from '../sentences.js';
 import { recall as recallSound } from '../sound-detective.js';
+import { recall as recallTwin } from '../sound-twins.js';
+import { recall as recallSpeed } from '../speed-ears.js';
 import { h } from './dom.js';
 
 // Questions from different games are mixed, so each one says what to do. Particle Rush questions already do.
@@ -16,6 +18,8 @@ const SOURCES = {
   'particle-rush': { recall: recallParticle },
   sentences: { recall: recallSentence, task: 'Put the words in order.' },
   'sound-detective': { recall: recallSound, task: 'Pick how this is really pronounced.' },
+  'sound-twins': { recall: recallTwin, task: 'Pick the word you hear.' },
+  'speed-ears': { recall: recallSpeed, task: 'Pick what this means.' },
   'politeness-ladder': { recall: recallSituation, task: 'Pick the form that fits the situation.' },
   hangul: { recall: recallLetter, task: 'Pick how this is read.' },
   'nuance-cards': { recall: recallCard, task: 'Pick what fits the blank.' },

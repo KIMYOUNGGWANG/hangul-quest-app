@@ -28,8 +28,11 @@ const isControl = (target) => target instanceof Element && target.closest('butto
 // A game supplies a config:
 //   gameId, heading, lede, unit(total)      what it is and how its score reads ("of 10 correct")
 //   createRound() -> { total?, next() }     next() returns a question, or null when the round is over
+//                                           a round may have answered(correct, picked) to hear about each answer
 //   seconds, pair, autoAdvance, intro       timed play, two side-by-side answers, no pause after a correct answer
 //   settle(score, total), exits             optional: custom best-score line and where the summary links to
+//   result(), best(result)                  optional: what to keep as the best instead of the score, and how it reads
+//   tally()                                 optional: a line under the score about progress beyond this round
 //   replay()                                optional: label of the summary's replay button, or null for none
 // and each question is { key, prompt, options: [{ value, label? }], answer, answerText, explain(picked, correct),
 // review: { q, a }, reveal?() }. `key` is "<game id>:<id>" and is what Review stores to ask it again.
@@ -228,6 +231,7 @@ export function mountGame(main, config) {
   function grade(picked, correct) {
     phase = 'feedback';
     const result = session.answer(correct, question.key);
+    round.answered?.(correct, picked);
     if (correct) score += 1;
     else misses.push(question.review);
     question.reveal?.();
@@ -324,8 +328,8 @@ export function mountGame(main, config) {
   }
 
   function settle() {
-    const { best, isNewBest } = session.finish(score);
-    return isNewBest ? { flag: 'New best' } : { line: `Your best: ${best}` };
+    const { best, isNewBest } = session.finish(config.result ? config.result() : score);
+    return isNewBest ? { flag: 'New best' } : { line: `Your best: ${config.best ? config.best(best) : best}` };
   }
 
   function finish() {
@@ -344,6 +348,7 @@ export function mountGame(main, config) {
         heading,
         h('p', { class: 'summary__score' }, h('span', { class: 'summary__num num' }, score), h('span', { class: 'summary__unit' }, config.unit(round.total))),
         h('p', { class: 'summary__best' }, outcome.flag && h('span', { class: 'flag' }, icon('check'), outcome.flag), outcome.line),
+        config.tally && h('p', { class: 'hint' }, config.tally()),
         h('dl', { class: 'facts' }, fact('XP earned', `+${totals.xp}`), fact('Best combo', totals.maxCombo), fact('Missed', misses.length)),
         totals.badges.length > 0 &&
           h(

@@ -1,5 +1,6 @@
 import { STEPS } from '../../data/letters.js';
 import { CARDS } from '../../data/similar.js';
+import { SPEEDS } from '../../data/speeds.js';
 
 export const ROUND_SIZE = 10;
 
@@ -33,6 +34,22 @@ export const GAMES = [
     href: '#/sentences',
     title: 'Sentence Builder',
     blurb: 'Put Korean words in order to say an English sentence.',
+    format: `${ROUND_SIZE} questions`,
+    best: (count) => `${count} of ${ROUND_SIZE}`,
+  },
+  {
+    id: 'speed-ears',
+    href: '#/speed-ears',
+    title: 'Speed Ears',
+    blurb: 'Hear a sentence and pick what it means. Get it right and the next one is faster.',
+    format: `${ROUND_SIZE} questions`,
+    best: (level) => SPEEDS[level - 1]?.name ?? 'none yet',
+  },
+  {
+    id: 'sound-twins',
+    href: '#/sound-twins',
+    title: 'Sound Twins',
+    blurb: 'Hear a word and pick it from words that sound almost the same.',
     format: `${ROUND_SIZE} questions`,
     best: (count) => `${count} of ${ROUND_SIZE}`,
   },

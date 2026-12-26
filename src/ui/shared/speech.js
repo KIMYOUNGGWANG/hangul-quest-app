@@ -1,3 +1,4 @@
+import { pickVoice } from '../../engine/listening.js';
 import { h } from './dom.js';
 import { icon } from './icons.js';
 
@@ -8,11 +9,11 @@ const NO_VOICE = 'Listening is off: this device has no Korean voice.';
 const supported = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 let lookup = null;
 
-const findVoice = () => speechSynthesis.getVoices().find((voice) => /^ko([-_]|$)/i.test(voice.lang)) ?? null;
+const findVoice = () => pickVoice(speechSynthesis.getVoices());
 
 // Resolves to a Korean voice, or null when this browser cannot speak Korean.
 // Some browsers fill the voice list late and never fire `voiceschanged` when it stays empty, so the wait has a deadline.
-function koreanVoice() {
+export function koreanVoice() {
   if (!supported) return Promise.resolve(null);
   lookup ??= new Promise((resolve) => {
     const ready = findVoice();
@@ -33,12 +34,12 @@ function koreanVoice() {
   return lookup;
 }
 
-function speak(text, voice, button) {
+function speak(text, voice, button, rate) {
   speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.voice = voice;
   utterance.lang = voice.lang;
-  utterance.rate = RATE;
+  utterance.rate = rate;
   const settle = () => button.removeAttribute('data-speaking');
   utterance.onend = settle;
   utterance.onerror = settle;
@@ -56,7 +57,8 @@ export function voiceNote() {
 // A Listen button for `getText()`. It appears only once a Korean voice is found; otherwise a short note takes its place,
 // unless `quiet`. For lists, `label` names each button for screen readers and leaves only the icon.
 // `autoplay` also says it once on arrival; `onNoVoice` runs when there is no Korean voice.
-export function listenControl(getText, { quiet = false, label = null, autoplay = false, onNoVoice } = {}) {
+// `rate` is the speed and `text` the words on the button.
+export function listenControl(getText, { quiet = false, label = null, autoplay = false, onNoVoice, rate = RATE, text = 'Listen' } = {}) {
   const slot = h('div', { class: 'listen' });
   koreanVoice().then((voice) => {
     if (!voice) {
@@ -64,9 +66,9 @@ export function listenControl(getText, { quiet = false, label = null, autoplay =
       onNoVoice?.();
       return;
     }
-    const button = h('button', { class: 'btn btn--small', type: 'button', 'aria-label': label, onclick: () => speak(getText(), voice, button) }, icon('speaker'), !label && 'Listen');
+    const button = h('button', { class: 'btn btn--small', type: 'button', 'aria-label': label, onclick: () => speak(getText(), voice, button, rate) }, icon('speaker'), !label && text);
     slot.append(button);
-    if (autoplay && slot.isConnected) speak(getText(), voice, button);
+    if (autoplay && slot.isConnected) speak(getText(), voice, button, rate);
   });
   return slot;
 }

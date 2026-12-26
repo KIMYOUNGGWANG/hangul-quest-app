@@ -1,7 +1,9 @@
 import { daysBetween, nextDue } from '../../engine/review.js';
+import { NOUNS } from '../../data/nouns.js';
 import { getState, levelProgress, practicedToday } from '../../store.js';
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { knownCount } from './words.js';
 
 export function setFill(trackNode, share) {
   trackNode.firstChild.style.setProperty('--fill', Math.max(0, Math.min(1, share)));
@@ -42,6 +44,18 @@ export function levelMeter(state) {
     value: `${into} / ${span} XP`,
     share: into / span,
     note: `${span - into} XP to level ${level + 1}.`,
+  });
+}
+
+export function wordMeter(state) {
+  const known = knownCount(state);
+  const total = NOUNS.length;
+  return meter({
+    label: 'Words you know',
+    value: `${known} / ${total}`,
+    share: known / total,
+    done: known === total,
+    note: known < total ? 'New words come first. Missed ones count once Review clears them.' : 'Every word done. Rounds now repeat them in random order.',
   });
 }
 
