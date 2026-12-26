@@ -4,6 +4,7 @@ import { addDays, dayKey, isEntry, missed, recalled } from './engine/review.js';
 
 const KEY = 'hq.v1';
 export const REVIEW = 'review';
+export const DAILY = 'daily';
 
 export const BASE_XP = 10;
 
@@ -246,7 +247,8 @@ export function startSession(gameId) {
       return combo;
     },
 
-    // `key` names the question. A miss in any game schedules it for review; only a right answer in Review moves it on.
+    // `key` names the question. A miss in any game schedules it for review; only a right answer to a review moves it on.
+    // Daily practice mixes games, so each right answer counts for Review when the question was due, else for its own game.
     // `review` in the result is its new schedule: an entry, null when it was just learned, undefined when nothing changed.
     answer(correct, key) {
       if (!correct) {
@@ -264,6 +266,8 @@ export function startSession(gameId) {
       totals.maxCombo = Math.max(totals.maxCombo, combo);
 
       return commit((state) => {
+        const isDue = state.review[key]?.due <= state.todayDate;
+        const source = gameId !== DAILY ? gameId : isDue ? REVIEW : key.slice(0, key.indexOf(':'));
         const levelBefore = state.level;
         state.xp += xp;
         state.level = levelForXp(state.xp);
@@ -271,7 +275,7 @@ export function startSession(gameId) {
           state.streak += 1;
           state.lastActive = state.todayDate;
         }
-        state.correct[gameId] = (state.correct[gameId] ?? 0) + 1;
+        state.correct[source] = (state.correct[source] ?? 0) + 1;
         state.maxCombo = Math.max(state.maxCombo, combo);
 
         const newBadges = BADGES.filter((badge) => !state.badges.includes(badge.id) && badge.count(state) >= badge.target);
@@ -279,7 +283,7 @@ export function startSession(gameId) {
         totals.badges.push(...newBadges);
 
         let review;
-        if (gameId === REVIEW && state.review[key]) {
+        if (source === REVIEW && state.review[key]) {
           review = recalled(state.review[key], state.todayDate);
           if (review) state.review[key] = review;
           else delete state.review[key];

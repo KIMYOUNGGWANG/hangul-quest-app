@@ -62,6 +62,12 @@ export const GAMES = [
   },
 ];
 
+export const DAILY_ROUND = {
+  id: 'daily',
+  href: '#/daily',
+  title: `Today’s ${ROUND_SIZE} questions`,
+};
+
 export const LEARN = {
   id: 'hangul',
   href: '#/hangul',

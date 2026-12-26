@@ -14,24 +14,24 @@ export function track(share) {
   return node;
 }
 
-function meter({ label, value, share, note, done = false }) {
+function meter({ label, value, share, note = null, done = false }) {
   return h(
     'div',
     { class: 'meter', 'data-done': done },
     h('div', { class: 'meter__head' }, h('span', { class: 'meter__label' }, done && icon('check'), label), h('span', { class: 'meter__value num' }, value)),
     track(share),
-    h('p', { class: 'meter__note' }, note),
+    note && h('p', { class: 'meter__note' }, note),
   );
 }
 
-export function goalMeter(state) {
+export function goalMeter(state, { brief = false } = {}) {
   const left = state.goal - state.todayAnswered;
   return meter({
-    label: 'Daily goal',
+    label: left > 0 || !brief ? 'Daily goal' : 'Daily goal reached',
     value: `${state.todayAnswered} / ${state.goal} questions`,
     share: state.todayAnswered / state.goal,
     done: left <= 0,
-    note: left > 0 ? `${count(left, 'question')} to go today. Right or wrong, each one counts.` : 'Goal reached. Anything more today is a bonus.',
+    note: brief ? null : left > 0 ? `${count(left, 'question')} to go today. Right or wrong, each one counts.` : 'Goal reached. Anything more today is a bonus.',
   });
 }
 
@@ -59,12 +59,25 @@ export function inDays(due) {
 export const waitingFact = ({ review }) =>
   fact('repeat', `${count(Object.keys(review).length, 'question')} saved for review`, `The next one comes back ${inDays(nextDue(review))}.`);
 
+const streakText = ({ streak }) => (streak > 0 ? `${streak}-day streak` : 'No streak yet');
+
+// Today in two lines for Home. Progress explains each number.
+export function todayBrief(state) {
+  const { level, into, span } = levelProgress(state.xp);
+  return h(
+    'section',
+    { class: 'panel brief', 'aria-label': 'Your progress today' },
+    goalMeter(state, { brief: true }),
+    h('p', { class: 'brief__facts num' }, h('span', {}, icon('flame'), streakText(state)), h('span', {}, `Lv ${level} · ${into} / ${span} XP`)),
+  );
+}
+
 export function streakFact(state) {
   let note = 'One correct answer starts it.';
   if (state.streak > 0) {
     note = practicedToday(state) ? 'Today is counted. Come back tomorrow to keep it going.' : 'Answer one question today to keep it.';
   }
-  return fact('flame', state.streak > 0 ? `${state.streak}-day streak` : 'No streak yet', note);
+  return fact('flame', streakText(state), note);
 }
 
 export function stamp(glyph, { locked = false } = {}) {

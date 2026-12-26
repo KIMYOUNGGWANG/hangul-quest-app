@@ -636,6 +636,31 @@ main {
   background: var(--success);
 }
 
+.brief {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.brief__facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-weight: var(--w-bold);
+}
+
+.brief__facts span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.brief__facts .icon {
+  color: var(--accent);
+}
+
 .track {
   display: block;
   height: var(--space-3);
@@ -831,6 +856,10 @@ main {
 
 .home__today .screen-head {
   margin-bottom: 0;
+}
+
+.home__today section + section:not(.panel) {
+  margin-top: var(--space-4);
 }
 
 .tiles {

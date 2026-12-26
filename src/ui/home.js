@@ -6,14 +6,14 @@ import { VERBS } from '../data/verbs.js';
 import { conjugate } from '../engine/conjugate.js';
 import { PARTICLE_PAIRS, pickParticle } from '../engine/particles.js';
 import { pronounce } from '../engine/pronounce.js';
-import { dueKeys } from '../engine/review.js';
+import { dueKeys, nextDue } from '../engine/review.js';
 import { closeTip, getState, isPersistent } from '../store.js';
 import { h } from './shared/dom.js';
-import { GAMES, LEARN, TOOLS } from './shared/games.js';
+import { DAILY_ROUND, GAMES, LEARN, ROUND_SIZE, TOOLS } from './shared/games.js';
 import { icon } from './shared/icons.js';
 import { mayBeErased, onHomeScreen } from './shared/install.js';
 import { pick } from './shared/random.js';
-import { count, goalMeter, levelMeter, streakFact, waitingFact } from './shared/widgets.js';
+import { count, inDays, todayBrief } from './shared/widgets.js';
 
 const REVIEW_TILE = {
   id: 'review',
@@ -47,6 +47,7 @@ const SAMPLES = {
     const wrong = PARTICLE_PAIRS.object.find((particle) => particle !== right);
     return [word, h('del', {}, wrong), ` → ${word}`, h('ins', {}, right)];
   },
+  daily: () => '하루 열 문제',
   review: () => '다시 한번',
   hangul: () => 'ㄱ + ㅏ = 가',
   'pron-lab': () => {
@@ -55,12 +56,12 @@ const SAMPLES = {
   },
 };
 
-function tile(item, meta, feature) {
+function tile(item, meta, feature, heading = 'h3') {
   return h(
     'a',
     { class: feature ? 'tile tile--feature' : 'tile', href: item.href },
     h('span', { class: 'tile__sample', lang: 'ko', 'aria-hidden': 'true' }, SAMPLES[item.id]()),
-    h('h3', { class: 'tile__title' }, item.title),
+    h(heading, { class: 'tile__title' }, item.title),
     h('p', { class: 'tile__blurb' }, item.blurb),
     meta.length > 0 && h('p', { class: 'tile__meta' }, meta.map((part) => h('span', {}, part))),
   );
@@ -99,19 +100,26 @@ function keepTip({ xp, tipClosed }) {
   return tip;
 }
 
+// The one button to press today. It says what is inside, so nobody has to choose a game first.
+function dailyTile(state, due, feature) {
+  const reviews = Math.min(due, ROUND_SIZE);
+  const mix = [reviews > 0 && count(reviews, 'review'), reviews < ROUND_SIZE && `${ROUND_SIZE - reviews} new`].filter(Boolean);
+  const title = state.todayAnswered > 0 ? `Do ${ROUND_SIZE} more questions` : `Start ${DAILY_ROUND.title.toLowerCase()}`;
+  return tile({ ...DAILY_ROUND, title, blurb: 'No need to choose a game. Takes a few minutes.' }, mix, feature, 'h2');
+}
+
 export function mount(main) {
   const state = getState();
   const due = dueKeys(state.review, state.todayDate).length;
-  const waiting = due === 0 && Object.keys(state.review).length > 0;
+  const saved = Object.keys(state.review).length;
   const steps = state.hangul.length;
-  // Shown first to newcomers and to anyone partway through; everyone else finds it under Tools.
+  // Learn Hangul leads for newcomers and for anyone partway through; everyone else starts with today's questions.
   const learning = steps < STEPS.length && (state.xp === 0 || (state.correct[LEARN.id] ?? 0) > 0);
   const learnTile = (feature) => tile(LEARN, [`${steps} of ${STEPS.length} steps finished`], feature);
-  // Readers fresh from Learn Hangul are pointed to words until they earn that badge; everyone else to Particle Rush.
-  const featured = steps === STEPS.length && !state.badges.includes('word-collector') ? 'first-words' : 'particle-rush';
+  const reviewTile = (feature) => tile(REVIEW_TILE, [count(due, 'question')], feature);
   const gameTiles = GAMES.map((game) => {
     const best = state.best[game.id] ?? 0;
-    return tile(game, best > 0 ? [game.format, `Best: ${game.best(best)}`] : [game.format], due === 0 && !learning && game.id === featured);
+    return tile(game, best > 0 ? [game.format, `Best: ${game.best(best)}`] : [game.format], false);
   });
 
   main.append(
@@ -122,16 +130,18 @@ export function mount(main) {
         'div',
         { class: 'home__today' },
         h('header', { class: 'screen-head' }, h('h1', { tabindex: '-1' }, 'Today’s practice')),
-        h('section', { class: 'panel rows', 'aria-label': 'Your progress today' }, goalMeter(state), streakFact(state), levelMeter(state), waiting && waitingFact(state)),
+        learning && due > 0 && section('Due today', [reviewTile(true)]),
+        learning && section(steps > 0 ? 'Keep learning to read' : 'Can’t read Hangul yet?', [learnTile(due === 0)]),
+        learning ? state.xp === 0 && section('Already reading Hangul?', [dailyTile(state, due, false)]) : dailyTile(state, due, true),
+        todayBrief(state),
+        due === 0 && saved > 0 && h('p', { class: 'hint' }, `${count(saved, 'question')} saved for review. The next one comes back ${inDays(nextDue(state.review))}.`),
         keepTip(state),
       ),
       h(
         'div',
         { class: 'home__play' },
-        due > 0 && section('Due today', [tile(REVIEW_TILE, [count(due, 'question')], true)]),
-        learning && section(steps > 0 ? 'Keep learning to read' : 'Can’t read Hangul yet?', [learnTile(due === 0)]),
         section('Games', gameTiles),
-        section('Tools', [...TOOLS.map((tool) => tile(tool, [], false)), !learning && learnTile(false)]),
+        section('Tools', [!learning && due > 0 && reviewTile(false), ...TOOLS.map((tool) => tile(tool, [], false)), !learning && learnTile(false)]),
         h(
           'footer',
           { class: 'home__foot' },
