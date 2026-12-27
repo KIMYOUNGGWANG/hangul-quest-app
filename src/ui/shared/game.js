@@ -3,6 +3,8 @@ import { blockBoard } from './blocks.js';
 import { copyText } from './copy.js';
 import { h, ko, mixed } from './dom.js';
 import { icon } from './icons.js';
+import { matchBoard } from './match.js';
+import { sfx } from './sfx.js';
 import { announce, celebrate, newsFrom, showLevelUp } from './notify.js';
 import { stopSpeaking } from './speech.js';
 import { inDays, setFill, stamp, track } from './widgets.js';
@@ -39,6 +41,8 @@ const isControl = (target) => target instanceof Element && target.closest('butto
 // review: { q, a }, reveal?() }. `key` is "<game id>:<id>" and is what Review stores to ask it again.
 // Instead of options a question can have `blocks` to put in order and accepts(order); `picked` is then that order.
 // `board` has the options of blockBoard().
+// A question with `pairs` ({ key, left, right, answerText }) is answered by matching them; `picked` is then the wrong tries.
+// It counts as right only with no wrong try, and a miss is saved for Review as the first pair that went wrong.
 export function mountGame(main, config) {
   const timed = config.seconds > 0;
   const body = h('div', { class: 'game__body' });
@@ -182,6 +186,7 @@ export function mountGame(main, config) {
     phase = 'question';
     asked += 1;
     if (question.blocks) showBlocks();
+    else if (question.pairs) showMatch();
     else showOptions();
     view.prompt.replaceChildren(...[question.prompt].flat());
     view.feedback.replaceChildren();
@@ -200,6 +205,20 @@ export function mountGame(main, config) {
       grade(order, correct);
     }, question.board);
     view.options.className = 'builder';
+    view.options.replaceChildren(...view.board.nodes);
+  }
+
+  function showMatch() {
+    view.board = matchBoard(question.pairs, (tries) => {
+      if (phase !== 'question') return;
+      if (tries.length > 0) {
+        const missed = question.pairs.find(({ left }) => left === tries[0][0]);
+        question = { ...question, key: missed.key, answerText: missed.answerText, review: { q: missed.left, a: missed.right } };
+      }
+      if (tries.length === 0) session.alsoRight(question.pairs.map(({ key }) => key));
+      grade(tries, tries.length === 0);
+    });
+    view.options.className = 'matcher';
     view.options.replaceChildren(...view.board.nodes);
   }
 
@@ -233,6 +252,9 @@ export function mountGame(main, config) {
   function grade(picked, correct) {
     phase = 'feedback';
     const result = session.answer(correct, question.key);
+    if (!correct) sfx.wrong();
+    else if (result.multiplier > multiplier) sfx.combo();
+    else sfx.right();
     round.answered?.(correct, picked);
     if (correct) score += 1;
     else misses.push(question.review);
@@ -265,8 +287,8 @@ export function mountGame(main, config) {
     return [
       'Something looks wrong in Hangul Quest:',
       `Question: ${question.review.q}`,
-      `Choices: ${(question.blocks ?? question.options.map(({ value }) => value)).join(' / ')}`,
-      `I picked: ${[picked].flat().join(' ')}`,
+      `Choices: ${(question.blocks ?? question.pairs?.map(({ left, right }) => `${left} = ${right}`) ?? question.options.map(({ value }) => value)).join(' / ')}`,
+      `I picked: ${[picked].flat(2).join(' ')}`,
       `The app says: ${question.answer}`,
       `ID: ${question.key}`,
     ].join('\n');
@@ -376,9 +398,9 @@ export function mountGame(main, config) {
   // Number keys answer. Enter starts the round or continues, unless a button or link has focus and handles it itself.
   function onKey(event) {
     if (event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
-    if (phase === 'question' && question.blocks) {
+    if (phase === 'question' && (question.blocks || question.pairs)) {
       if (view.board.press(event.key)) event.preventDefault();
-      else if (event.key === 'Enter' && !isControl(event.target)) view.board.check();
+      else if (question.blocks && event.key === 'Enter' && !isControl(event.target)) view.board.check();
       return;
     }
     if (phase === 'question' && /^[1-9]$/.test(event.key)) {

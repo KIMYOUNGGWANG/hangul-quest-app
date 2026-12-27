@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { mountGame, promptSize } from './game.js';
+import { withMatches } from './match.js';
 import { listenControl, voiceNote } from './speech.js';
 
 // The prompt of a Listen question. The Korean stays hidden until `show`, or appears at once on a device that cannot speak it.
@@ -49,10 +50,11 @@ function chooser(main, { info, lede, modes, meter }) {
   return { title: info.title };
 }
 
-function play(main, mode, { info, modes, draw, question, tally }) {
+function play(main, mode, game) {
+  const { info, modes, draw, question, tally } = game;
   const other = mode === 'read' ? 'listen' : 'read';
   const title = `${info.title}: ${modes[mode].title}`;
-  const game = mountGame(main, {
+  const mounted = mountGame(main, {
     gameId: info.id,
     heading: title,
     lede: modes[mode].lede,
@@ -64,19 +66,22 @@ function play(main, mode, { info, modes, draw, question, tally }) {
     ],
     createRound() {
       const deck = draw();
-      return {
+      const round = {
         total: deck.length,
         next() {
           const item = deck.shift();
           return item ? question(item, mode) : null;
         },
       };
+      // Matching shows the Korean, which would give a Listen question away.
+      return mode === 'read' && game.matches ? withMatches(round) : round;
     },
   });
-  return { title, back: { href: info.href, label: info.title }, ...game };
+  return { title, back: { href: info.href, label: info.title }, ...mounted };
 }
 
 // A game played by reading or by listening: a screen to choose, then a round. The game supplies
 // { info, lede, modes: { read, listen }, draw() -> items of one round, question(item, mode) },
+// `matches: true` to mix in matching questions when reading,
 // and to show lasting progress, meter() -> a node for the first screen and tally() -> a line for the summary.
 export const mountReadListen = (main, mode, game) => (mode ? play(main, mode, game) : chooser(main, game));
