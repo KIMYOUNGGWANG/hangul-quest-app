@@ -12,6 +12,8 @@ import { weakSpots } from '../engine/skills.js';
 import { closeTip, getState, isPersistent, setAlley } from '../store.js';
 import { ALLEYS, LIT, OFF, SHINING, currentAlley, walk } from './shared/alleys.js';
 import { h, mixed } from './shared/dom.js';
+import { SIGN_ROUND } from '../engine/sign.js';
+import { keptSigns } from './sign.js';
 import { DAILY_ROUND, FRIENDS, LIBRARY, ROUND_SIZE, TOOLS } from './shared/games.js';
 import { icon } from './shared/icons.js';
 import { mayBeErased, onHomeScreen } from './shared/install.js';
@@ -57,6 +59,7 @@ const SAMPLES = {
   weak: () => '은? 는?',
   challenge: () => '8 : ?',
   send: () => '친구에게 한 문장',
+  'make-sign': () => '금요일 저녁',
   'sentence-check': () => {
     const { word } = short(NOUNS, (noun) => noun.word, 2);
     const right = pickParticle(word, 'object');
@@ -165,6 +168,42 @@ function signNode(sign, index, { next, before }) {
   );
 }
 
+// Signs that friends sent, kept under the four alleys. Nothing shows until the first one arrives.
+function friendsBlock(state) {
+  const kept = keptSigns(state);
+  if (kept.length === 0) return null;
+  return h(
+    'section',
+    { class: 'friends', 'aria-labelledby': 'friends-title' },
+    h('h2', { class: 'section-title', id: 'friends-title' }, 'Friends’ alley'),
+    h(
+      'ol',
+      { class: 'friends__signs' },
+      kept.map(({ sign, best, done, shining, href }) => {
+        const light = shining ? SHINING : done ? LIT : OFF;
+        const id = `friend:${sign.id}`;
+        const fresh = seen.has(id) && light > seen.get(id);
+        if (fresh) sfx.lit();
+        seen.set(id, light);
+        const label = { [OFF]: 'Open', [LIT]: `Lit · ${best}/${SIGN_ROUND}`, [SHINING]: `★ Shining · ${best}/${SIGN_ROUND}` }[light];
+        const by = sign.from ? ` from ${sign.from}` : '';
+        return h(
+          'li',
+          {},
+          h(
+            'a',
+            { class: `tile sign sign--${LIGHT_NAMES[light]}${fresh ? ' sign--fresh' : ''}`, href, 'aria-label': `${sign.name}${by}, ${light === OFF ? 'not lit yet' : LIGHT_NAMES[light]}.` },
+            h('span', { class: 'sign__ko', lang: 'ko', 'aria-hidden': 'true' }, sign.items[0].ko),
+            h('span', { class: 'sign__title', 'aria-hidden': 'true' }, sign.name),
+            h('span', { class: 'sign__state', 'aria-hidden': 'true' }, sign.from ? `${sign.from} · ${label}` : label),
+          ),
+        );
+      }),
+    ),
+    h('p', { class: 'hint' }, h('a', { href: '#/make-sign' }, 'Make a sign'), ' for a friend, or open a link they sent to add one here.'),
+  );
+}
+
 // The alley block: level buttons, the street with its signs, and the one button that says where to go next.
 function alleyBlock(onPick) {
   const state = getState();
@@ -209,6 +248,7 @@ function alleyBlock(onPick) {
       !allOpen && h('a', { class: 'btn', href: `#/skip/${alley.id}`, 'data-skip': '' }, 'Know this already? Skip test'),
     ),
     h('p', { class: 'hint' }, `${lit} of ${signs.length} signs lit. Keys: arrows move between signs, L changes level${allOpen ? '' : ', T takes the skip test'}.`),
+    friendsBlock(state),
   );
 }
 
