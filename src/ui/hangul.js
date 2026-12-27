@@ -1,10 +1,11 @@
 import { STEPS } from '../data/letters.js';
 import { compose, isHangulSyllable } from '../engine/hangul.js';
 import { VOWEL_SOUNDS, breakdown, soundOf } from '../engine/romanize.js';
-import { finishStep, getState } from '../store.js';
+import { finishStep, getState, keepBest } from '../store.js';
 import { readingOptions } from './shared/distractors.js';
 import { h, ko, mixed } from './shared/dom.js';
 import { mountGame } from './shared/game.js';
+import { withMatches } from './shared/match.js';
 import { ROUND_SIZE, entry } from './shared/games.js';
 import { icon } from './shared/icons.js';
 import { shuffle } from './shared/random.js';
@@ -118,21 +119,23 @@ function quiz(main, step) {
     lede: 'Pick how this is read.',
     unit: (total) => `of ${total} correct`,
     exits: [
-      following ? { href: `${info.href}/${following.id}`, label: `Next: ${following.title}` } : { href: entry('first-words').href, label: 'Next: First Words' },
+      following ? { href: `${info.href}/${following.id}`, label: `Next: ${following.title}` } : { href: entry('loanwords').href, label: 'Next: Loanword Decoder' },
+      { href: '#/', label: 'Back to the alley' },
       { href: lessonHref, label: 'Back to the letters' },
     ],
     createRound() {
       const deck = shuffle(step.items).slice(0, ROUND_SIZE);
-      return {
+      return withMatches({
         total: deck.length,
         next() {
           const item = deck.shift();
           return item ? question(item, step) : null;
         },
-      };
+      });
     },
     settle(score, total) {
       passed = score >= total * PASS;
+      keepBest(`${info.id}/${step.id}`, score);
       if (!passed) return { line: `Get ${Math.ceil(total * PASS)} right to finish this step.` };
       finishStep(step.id);
       return { flag: 'Step finished', line: `${finishedCount()} of ${STEPS.length} steps finished.` };

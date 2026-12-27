@@ -3,6 +3,7 @@ import { loanwordOptions } from './shared/distractors.js';
 import { h, ko, mixed } from './shared/dom.js';
 import { mountGame, promptSize } from './shared/game.js';
 import { ROUND_SIZE, entry } from './shared/games.js';
+import { withMatches } from './shared/match.js';
 import { shuffle } from './shared/random.js';
 import { listenControl } from './shared/speech.js';
 
@@ -49,13 +50,13 @@ export function mount(main) {
     unit: (total) => `of ${total} correct`,
     createRound() {
       const deck = draw();
-      return {
+      return withMatches({
         total: deck.length,
         next() {
           const item = deck.shift();
           return item ? question(item) : null;
         },
-      };
+      });
     },
   });
   return { title: info.title, ...game };

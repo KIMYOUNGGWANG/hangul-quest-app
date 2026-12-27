@@ -1,9 +1,7 @@
-import { STEPS } from '../data/letters.js';
 import { NOUNS } from '../data/nouns.js';
 import { PHRASES } from '../data/phrases.js';
 import { PRON_ITEMS } from '../data/pronounce-items.js';
 import { CARDS } from '../data/similar.js';
-import { STORIES } from '../data/stories.js';
 import { VERBS } from '../data/verbs.js';
 import { itemOfDay } from '../engine/calendar.js';
 import { conjugate } from '../engine/conjugate.js';
@@ -11,15 +9,16 @@ import { PARTICLE_PAIRS, pickParticle } from '../engine/particles.js';
 import { pronounce } from '../engine/pronounce.js';
 import { dueKeys, nextDue } from '../engine/review.js';
 import { weakSpots } from '../engine/skills.js';
-import { closeTip, getState, isPersistent } from '../store.js';
+import { closeTip, getState, isPersistent, setAlley } from '../store.js';
+import { ALLEYS, LIT, OFF, SHINING, currentAlley, walk } from './shared/alleys.js';
 import { h, mixed } from './shared/dom.js';
-import { DAILY_ROUND, FRIENDS, GAMES, GROUPS, LEARN, LIBRARY, ROUND_SIZE, TOOLS } from './shared/games.js';
+import { DAILY_ROUND, FRIENDS, LIBRARY, ROUND_SIZE, TOOLS } from './shared/games.js';
 import { icon } from './shared/icons.js';
 import { mayBeErased, onHomeScreen } from './shared/install.js';
 import { pick } from './shared/random.js';
+import { sfx, soundOn, toggleSound } from './shared/sfx.js';
 import { listenControl, stopSpeaking } from './shared/speech.js';
 import { count, inDays, todayBrief } from './shared/widgets.js';
-import { knownCount } from './shared/words.js';
 
 const REVIEW_TILE = {
   id: 'review',
@@ -136,52 +135,159 @@ function phraseOfDay(day) {
   );
 }
 
+// What each sign showed the last time home was open, so a sign that got brighter since then can announce itself.
+const seen = new Map();
+
+const LIGHT_NAMES = { [OFF]: 'off', [LIT]: 'lit', [SHINING]: 'shining' };
+
+function signNode(sign, index, { next, before }) {
+  const isNext = sign === next;
+  const state = !sign.open ? 'locked' : isNext ? 'next' : LIGHT_NAMES[sign.light];
+  const label = { locked: 'Locked', next: 'Start here', off: 'Open', lit: 'Lit', shining: 'Shining' }[state];
+  const said = !sign.open ? `locked. Finish ${before.title} first.` : sign.light === OFF ? 'not lit yet.' : `${label.toLowerCase()}.`;
+  const fresh = seen.has(sign.id) && sign.light > seen.get(sign.id);
+  if (fresh) sfx.lit();
+  seen.set(sign.id, sign.light);
+  return h(
+    'li',
+    { style: `grid-row: ${index + 1} / span 2` },
+    h(
+      sign.open ? 'a' : 'span',
+      {
+        class: `tile sign sign--${state}${fresh ? ' sign--fresh' : ''}`,
+        href: sign.open ? sign.href : null,
+        'aria-label': `Sign ${index + 1}, ${sign.title}, ${said}`,
+      },
+      h('span', { class: 'sign__ko', lang: 'ko', 'aria-hidden': 'true' }, sign.ko),
+      h('span', { class: 'sign__title', 'aria-hidden': 'true' }, `${index + 1}. ${sign.title}`),
+      h('span', { class: 'sign__state', 'aria-hidden': 'true' }, sign.light === SHINING && '★ ', label),
+    ),
+  );
+}
+
+// The alley block: level buttons, the street with its signs, and the one button that says where to go next.
+function alleyBlock(onPick) {
+  const state = getState();
+  const alley = currentAlley(state);
+  const { signs, lit, next, allOpen } = walk(state, alley);
+  const number = ALLEYS.indexOf(alley) + 1;
+  const following = ALLEYS[number % ALLEYS.length];
+
+  return h(
+    'div',
+    { class: 'home__alley' },
+    h(
+      'header',
+      { class: 'screen-head' },
+      h('h1', { tabindex: '-1' }, `${alley.title} alley`),
+      h('p', { class: 'lede' }, `Level ${number} of ${ALLEYS.length}. ${alley.blurb} Finish a sign to light it.`),
+    ),
+    h(
+      'div',
+      { class: 'levels', role: 'group', 'aria-label': 'Levels' },
+      ALLEYS.map((item, index) =>
+        h(
+          'button',
+          { class: 'btn btn--small level', type: 'button', 'aria-pressed': String(item === alley), onclick: () => onPick(item.id) },
+          h('span', { class: 'level__name' }, `${index + 1} ${item.title}`),
+          h('span', { class: 'level__lit num' }, `${walk(state, item).lit}/${item.signs.length}`),
+        ),
+      ),
+    ),
+    h(
+      'div',
+      { class: 'alley', 'data-time': alley.time },
+      h('p', { class: 'alley__name', lang: 'ko', 'aria-hidden': 'true' }, `${alley.ko} 골목`),
+      h('ol', { class: 'alley__signs' }, signs.map((sign, index) => signNode(sign, index, { next, before: signs[index - 1] }))),
+    ),
+    h(
+      'div',
+      { class: 'actions' },
+      next
+        ? h('a', { class: 'btn btn--primary', href: next.href }, `Start here: ${next.title}`)
+        : h('button', { class: 'btn btn--primary', type: 'button', onclick: () => onPick(following.id) }, `All ${lit} signs lit. Go to ${following.title}`),
+      !allOpen && h('a', { class: 'btn', href: `#/skip/${alley.id}`, 'data-skip': '' }, 'Know this already? Skip test'),
+    ),
+    h('p', { class: 'hint' }, `${lit} of ${signs.length} signs lit. Keys: arrows move between signs, L changes level${allOpen ? '' : ', T takes the skip test'}.`),
+  );
+}
+
+const soundLabel = () => `Sound effects: ${soundOn() ? 'on' : 'off'}`;
+
+// Turns the effects on or off. The Korean voice keeps playing either way.
+function soundButton() {
+  const button = h('button', { class: 'btn btn--small', type: 'button', 'aria-pressed': String(soundOn()), onclick: flip }, soundLabel());
+  function flip() {
+    button.setAttribute('aria-pressed', String(toggleSound()));
+    button.textContent = soundLabel();
+  }
+  return button;
+}
+
 export function mount(main) {
   const state = getState();
   const due = dueKeys(state.review, state.todayDate).length;
   const saved = Object.keys(state.review).length;
-  const steps = state.hangul.length;
-  // Learn Hangul leads for newcomers and for anyone partway through; everyone else starts with today's questions.
-  const learning = steps < STEPS.length && (state.xp === 0 || (state.correct[LEARN.id] ?? 0) > 0);
-  const learnTile = (feature) => tile(LEARN, [`${steps} of ${STEPS.length} steps finished`], feature);
   const reviewTile = (feature) => tile(REVIEW_TILE, [count(due, 'question')], feature);
-  const known = knownCount(state);
-  const gameTile = (game) => {
-    const best = state.best[game.id] ?? 0;
-    const record = game.id === 'first-words' ? known > 0 && `${known} of ${NOUNS.length} words known` : best > 0 && `Best: ${game.best(best)}`;
-    return tile(game, [game.format, record].filter(Boolean), false);
-  };
-
   const [weakest] = weakSpots(state.skills);
-  const libraryMeta = { stories: [`${STORIES.filter(({ id }) => state.stories.includes(id)).length} of ${STORIES.length} read`], words: [`${NOUNS.length} words`], weak: weakest ? [mixed(weakest.label)] : [] };
+  const libraryMeta = { words: [`${NOUNS.length} words`], weak: weakest ? [mixed(weakest.label)] : [] };
+  // Mini Stories hangs in the People alley, so it is not listed twice.
+  const library = LIBRARY.filter(({ id }) => id !== 'stories');
+
+  let alley = alleyBlock(pick);
+  function pick(alleyId) {
+    setAlley(alleyId);
+    const fresh = alleyBlock(pick);
+    alley.replaceWith(fresh);
+    alley = fresh;
+    alley.querySelector('.level[aria-pressed="true"]').focus();
+  }
+
+  function onKey(event) {
+    if (event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
+    const key = event.key.toLowerCase();
+    if (key === 'l') {
+      const now = ALLEYS.indexOf(currentAlley(getState()));
+      pick(ALLEYS[(now + 1) % ALLEYS.length].id);
+    } else if (key === 't') {
+      alley.querySelector('[data-skip]')?.click();
+    } else if (key.startsWith('arrow')) {
+      const signs = [...alley.querySelectorAll('a.sign')];
+      const at = signs.indexOf(document.activeElement);
+      const to = at < 0 ? signs.findIndex((sign) => sign.classList.contains('sign--next')) : at + (key === 'arrowdown' || key === 'arrowright' ? 1 : -1);
+      const target = signs[at < 0 ? Math.max(to, 0) : to];
+      if (!target) return;
+      event.preventDefault();
+      target.focus();
+    }
+  }
+  document.addEventListener('keydown', onKey);
 
   main.append(
     h(
       'div',
       { class: 'screen home' },
+      alley,
       h(
         'div',
         { class: 'home__today' },
-        h('header', { class: 'screen-head' }, h('h1', { tabindex: '-1' }, 'Today’s practice')),
-        learning && due > 0 && section('Due today', [reviewTile(true)]),
-        learning && section(steps > 0 ? 'Keep learning to read' : 'Can’t read Hangul yet?', [learnTile(due === 0)]),
-        learning ? state.xp === 0 && section('Already reading Hangul?', [dailyTile(state, due, false)]) : dailyTile(state, due, true),
+        h('h2', { class: 'section-title' }, 'Today’s practice'),
+        due > 0 && reviewTile(true),
+        dailyTile(state, due, due === 0),
         todayBrief(state),
-        !learning && phraseOfDay(state.todayDate),
+        phraseOfDay(state.todayDate),
         due === 0 && saved > 0 && h('p', { class: 'hint' }, `${count(saved, 'question')} saved for review. The next one comes back ${inDays(nextDue(state.review))}.`),
         keepTip(state),
       ),
       h(
         'div',
         { class: 'home__play' },
-        GROUPS.map((group) => section(group, GAMES.filter((game) => game.group === group).map(gameTile), 'tiles tiles--compact')),
-        section('At your own pace', LIBRARY.map((item) => tile(item, libraryMeta[item.id], false))),
-        section('With friends', FRIENDS.map((item) => tile(item, [], false))),
-        section('Tools', [!learning && due > 0 && reviewTile(false), ...TOOLS.map((tool) => tile(tool, [], false)), !learning && learnTile(false)]),
+        section('More practice', [...library, ...FRIENDS].map((item) => tile(item, libraryMeta[item.id] ?? [], false)), 'tiles tiles--compact'),
+        section('Tools', TOOLS.map((tool) => tile(tool, [], false)), 'tiles tiles--compact'),
         h(
           'footer',
           { class: 'home__foot' },
-          h('p', { class: 'home__links' }, h('a', { href: '#/progress' }, 'Progress and badges'), h('a', { href: '#/credits' }, 'Credits')),
+          h('p', { class: 'home__links' }, h('a', { href: '#/progress' }, 'Progress and badges'), h('a', { href: '#/credits' }, 'Credits'), soundButton()),
           h(
             'p',
             {},
@@ -194,5 +300,12 @@ export function mount(main) {
     ),
   );
 
-  return { back: null, layout: 'wide', unmount: stopSpeaking };
+  return {
+    back: null,
+    layout: 'wide',
+    unmount() {
+      document.removeEventListener('keydown', onKey);
+      stopSpeaking();
+    },
+  };
 }

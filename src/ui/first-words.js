@@ -55,6 +55,7 @@ export const mount = (main, [mode]) =>
     info,
     lede: `${NOUNS.length} everyday words, ${ROUND_SIZE} at a time. Words you miss come back in Review.`,
     modes: MODES,
+    matches: true,
     draw: () => nextWords(getState()).slice(0, ROUND_SIZE),
     meter: () => wordMeter(getState()),
     tally: () => `You know ${knownCount(getState())} of ${NOUNS.length} words.`,
