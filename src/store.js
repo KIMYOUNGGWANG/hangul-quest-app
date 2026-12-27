@@ -122,6 +122,15 @@ const tally = (value) =>
 const marks = (value) => Object.fromEntries(Object.entries(value && typeof value === 'object' ? value : {}).filter(([, item]) => typeof item === 'string' && /^[01]{1,10}$/.test(item)));
 const isDay = (day) => /^\d{4}-\d{2}-\d{2}$/.test(day) && addDays(day, 0) === day;
 const history = (value, today) => recentDays(Object.fromEntries(Object.entries(tally(value)).filter(([day, count]) => isDay(day) && count > 0)), today);
+// Signs friends sent: the code inside each link, the best score on it and whether a round was ever finished.
+export const SIGN_ROOM = 20;
+function signList(value) {
+  const kept = new Map();
+  for (const item of Array.isArray(value) ? value : []) {
+    if (item && typeof item.code === 'string' && /^[\w-]{1,1700}$/.test(item.code)) kept.set(item.code, { code: item.code, best: whole(item.best), done: item.done === true });
+  }
+  return [...kept.values()].slice(-SIGN_ROOM);
+}
 const schedule = (value) => Object.fromEntries(Object.entries(value && typeof value === 'object' ? value : {}).filter(([, item]) => isEntry(item)));
 
 // Stored data can be missing, hand-edited or from an older build, so every field is rebuilt from it.
@@ -162,6 +171,7 @@ function parse(json) {
     done: ids(saved.done),
     skipped: ids(saved.skipped),
     alley: text(saved.alley),
+    signs: signList(saved.signs),
     sound: saved.sound !== false,
     badges: ids(saved.badges),
     review: schedule(saved.review),
@@ -269,6 +279,37 @@ export function openAlley(alleyId) {
 export function keepBest(name, score) {
   commit((state) => {
     if (score > (state.best[name] ?? 0)) state.best[name] = score;
+  });
+}
+
+// Keeps a friend's sign. False when there is no room left for a new one.
+export function keepSign(code) {
+  return commit((state) => {
+    if (state.signs.some((sign) => sign.code === code)) return true;
+    if (state.signs.length >= SIGN_ROOM) return false;
+    state.signs.push({ code, best: 0, done: false });
+    return true;
+  });
+}
+
+// Takes a sign away, with the questions from it that were waiting in Review. `id` is the sign's short name in their keys.
+export function removeSign(code, id) {
+  commit((state) => {
+    state.signs = state.signs.filter((sign) => sign.code !== code);
+    for (const key of Object.keys(state.review)) if (key.startsWith(`sign:${id}|`)) delete state.review[key];
+  });
+}
+
+// A finished round on a friend's sign lights it. Says the best score so far and whether this one beat it.
+export function signResult(code, score) {
+  return commit((state) => {
+    const sign = state.signs.find((item) => item.code === code);
+    if (!sign) return { best: score, isNewBest: false };
+    const previous = sign.best;
+    const isNewBest = !sign.done || score > previous;
+    sign.done = true;
+    sign.best = Math.max(previous, score);
+    return { best: sign.best, isNewBest };
   });
 }
 
