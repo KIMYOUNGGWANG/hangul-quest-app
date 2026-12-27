@@ -2133,6 +2133,103 @@ main {
   font-weight: var(--w-bold);
 }
 
+/* ---------- Make a sign ---------- */
+.sign-rows {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sign-row {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-4);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.sign-row[data-error] {
+  border-color: var(--error-deep);
+}
+
+.sign-row__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-weight: var(--w-bold);
+}
+
+.sign-row__said {
+  min-height: 1lh;
+  color: var(--ink-soft, var(--ink));
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.sign-count {
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.friends {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.friends__signs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.friends__signs > li {
+  display: grid;
+  min-width: 0;
+}
+
+.sign-lines {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sign-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.sign-line__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sign-line__ko {
+  font: var(--w-bold) var(--text-lg) / var(--lh-ko) var(--font-ko);
+}
+
+.sign-line__said {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
 .examples {
   display: flex;
   flex-wrap: wrap;
