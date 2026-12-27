@@ -10,7 +10,8 @@ export const REVIEW = 'review';
 export const DAILY = 'daily';
 export const CHALLENGE = 'challenge';
 export const WEAK = 'weak';
-const MIXED = [DAILY, CHALLENGE, WEAK];
+export const SKIP = 'skip';
+const MIXED = [DAILY, CHALLENGE, WEAK, SKIP];
 
 export const BASE_XP = 10;
 
@@ -158,6 +159,10 @@ function parse(json) {
     hangul: ids(saved.hangul),
     words: ids(saved.words),
     stories: ids(saved.stories),
+    done: ids(saved.done),
+    skipped: ids(saved.skipped),
+    alley: text(saved.alley),
+    sound: saved.sound !== false,
     badges: ids(saved.badges),
     review: schedule(saved.review),
     skills: marks(saved.skills),
@@ -239,6 +244,34 @@ export function finishStep(stepId) {
   });
 }
 
+// Sound effects on or off. The Korean voice is not part of this.
+export function setSound(on) {
+  commit((state) => {
+    state.sound = on;
+  });
+}
+
+// The alley the home screen shows.
+export function setAlley(alleyId) {
+  commit((state) => {
+    state.alley = alleyId;
+  });
+}
+
+// Passing an alley's skip test opens all its signs. It lights none of them.
+export function openAlley(alleyId) {
+  commit((state) => {
+    if (!state.skipped.includes(alleyId)) state.skipped.push(alleyId);
+  });
+}
+
+// A best score kept under any name, for rounds that settle themselves (a Learn Hangul step).
+export function keepBest(name, score) {
+  commit((state) => {
+    if (score > (state.best[name] ?? 0)) state.best[name] = score;
+  });
+}
+
 export function finishStory(storyId) {
   commit((state) => {
     if (!state.stories.includes(storyId)) state.stories.push(storyId);
@@ -256,6 +289,11 @@ export function dropReviews(keys) {
 function countSkill(state, key, correct) {
   const skill = skillOf(key);
   if (skill) state.skills[skill] = ((state.skills[skill] ?? '') + (correct ? '1' : '0')).slice(-RECENT);
+}
+
+function learnWord(state, key) {
+  const [, word] = key.match(/^first-words:([^|]+)/) ?? [];
+  if (word && !state.words.includes(word)) state.words.push(word);
 }
 
 // Counts one answered question, and says whether it is the one that reaches today's goal.
@@ -307,8 +345,7 @@ export function startSession(gameId) {
           state.lastActive = state.todayDate;
         }
         state.correct[source] = (state.correct[source] ?? 0) + 1;
-        const [, word] = key.match(/^first-words:([^|]+)/) ?? [];
-        if (word && !state.words.includes(word)) state.words.push(word);
+        learnWord(state, key);
         state.maxCombo = Math.max(state.maxCombo, combo);
 
         const newBadges = BADGES.filter((badge) => !state.badges.includes(badge.id) && badge.count(state) >= badge.target);
@@ -334,9 +371,18 @@ export function startSession(gameId) {
       });
     },
 
+    // The other questions a matching question answered along with its own: their words count as known too.
+    alsoRight(keys) {
+      commit((state) => {
+        for (const key of keys) learnWord(state, key);
+      });
+    },
+
     finish(score) {
       return commit((state) => {
         const previous = state.best[gameId] ?? 0;
+        // A round played to the end lights the game's sign on the home screen, whatever the score.
+        if (!state.done.includes(gameId)) state.done.push(gameId);
         if (score > previous) state.best[gameId] = score;
         return { best: Math.max(previous, score), isNewBest: score > previous };
       });
