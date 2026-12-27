@@ -151,6 +151,13 @@ export function soundOptions(text, { output, rules }) {
   return shuffle([output, ...wrong]);
 }
 
+// The English of a loanword plus three wrong ones, shuffled. Words that share the most syllables come first.
+export function loanwordOptions(item, items) {
+  const shared = ({ word }) => [...new Set(word)].filter((syllable) => item.word.includes(syllable)).length;
+  const others = shuffle(items.filter((other) => other !== item)).sort((a, b) => shared(b) - shared(a));
+  return shuffle([item, ...others.slice(0, 3)].map(({ en }) => en));
+}
+
 // What a sentence means plus three wrong meanings, shuffled. Sentences that share the most words come first,
 // so catching a single word is not enough.
 export function sentenceOptions(sentence, sentences) {

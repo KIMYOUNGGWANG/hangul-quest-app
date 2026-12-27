@@ -1,10 +1,60 @@
+import { calendarWeeks, weeksInRow } from '../engine/calendar.js';
 import { DAILY_GOALS, badgeStatus, getState, isPersistent, setDailyGoal } from '../store.js';
 import { backupSection } from './backup.js';
 import { h } from './shared/dom.js';
 import { GAMES } from './shared/games.js';
 import { icon } from './shared/icons.js';
 import { announce } from './shared/notify.js';
-import { goalMeter, levelMeter, stamp, streakFact } from './shared/widgets.js';
+import { count, goalMeter, levelMeter, stamp, streakFact } from './shared/widgets.js';
+
+const WEEKS = 6;
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+function dayCell({ day, count: answered }, state) {
+  if (answered === null) return h('td', {});
+  const date = new Date(`${day}T12:00`);
+  const level = answered >= state.goal ? 'goal' : answered > 0 ? 'some' : 'none';
+  return h(
+    'td',
+    {},
+    h(
+      'span',
+      { class: 'day', 'data-level': level, 'data-today': day === state.todayDate },
+      h('span', { 'aria-hidden': 'true' }, date.getDate()),
+      h('span', { class: 'sr-only' }, `${date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}: ${count(answered, 'question')}`),
+    ),
+  );
+}
+
+function calendar(state) {
+  const weeks = calendarWeeks(state.days, state.todayDate, WEEKS);
+  const practiced = weeks.flat().filter((day) => day.count > 0).length;
+  const row = weeksInRow(state.days, state.todayDate);
+  const summary = practiced === 0 ? 'Days you practice show up here.' : `${count(practiced, 'day')} of practice in the last ${WEEKS} weeks.${row > 1 ? ` That is ${row} weeks in a row.` : ''}`;
+  return h(
+    'section',
+    { class: 'section' },
+    h('h2', { class: 'section-title' }, 'Practice calendar'),
+    h(
+      'div',
+      { class: 'panel stack' },
+      h('p', { class: 'calendar__summary' }, summary),
+      h(
+        'table',
+        { class: 'calendar' },
+        h('caption', { class: 'sr-only' }, `Questions answered each day in the last ${WEEKS} weeks`),
+        h('thead', {}, h('tr', {}, WEEKDAYS.map((name) => h('th', { scope: 'col' }, name)))),
+        h('tbody', {}, weeks.map((week) => h('tr', {}, week.map((day) => dayCell(day, state))))),
+      ),
+      h(
+        'p',
+        { class: 'calendar__key', 'aria-hidden': 'true' },
+        h('span', {}, h('span', { class: 'day', 'data-level': 'some' }), 'Practiced'),
+        h('span', {}, h('span', { class: 'day', 'data-level': 'goal' }), 'Daily goal reached'),
+      ),
+    ),
+  );
+}
 
 function badgeItem(badge) {
   return h(
@@ -91,6 +141,7 @@ export function mount(main, [part] = []) {
           ),
         ),
       ),
+      calendar(state),
       h(
         'section',
         { class: 'section' },

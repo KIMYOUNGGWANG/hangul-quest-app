@@ -32,11 +32,13 @@ const isControl = (target) => target instanceof Element && target.closest('butto
 //   seconds, pair, autoAdvance, intro       timed play, two side-by-side answers, no pause after a correct answer
 //   settle(score, total), exits             optional: custom best-score line and where the summary links to
 //   result(), best(result)                  optional: what to keep as the best instead of the score, and how it reads
+//   extra()                                 optional: a node with the main button of the summary, so the others are plain
 //   tally()                                 optional: a line under the score about progress beyond this round
 //   replay()                                optional: label of the summary's replay button, or null for none
 // and each question is { key, prompt, options: [{ value, label? }], answer, answerText, explain(picked, correct),
 // review: { q, a }, reveal?() }. `key` is "<game id>:<id>" and is what Review stores to ask it again.
 // Instead of options a question can have `blocks` to put in order and accepts(order); `picked` is then that order.
+// `board` has the options of blockBoard().
 export function mountGame(main, config) {
   const timed = config.seconds > 0;
   const body = h('div', { class: 'game__body' });
@@ -196,7 +198,7 @@ export function mountGame(main, config) {
       const correct = question.accepts(order);
       view.board.lock(correct);
       grade(order, correct);
-    });
+    }, question.board);
     view.options.className = 'builder';
     view.options.replaceChildren(...view.board.nodes);
   }
@@ -357,12 +359,13 @@ export function mountGame(main, config) {
             h('h3', { class: 'subtitle' }, 'Badges earned'),
             h('ul', {}, totals.badges.map((badge) => h('li', {}, stamp(badge.glyph), badge.name))),
           ),
+        config.extra?.(),
         misses.length > 0 && review(),
         h(
           'div',
           { class: 'actions' },
-          replay && h('button', { class: 'btn btn--primary', type: 'button', onclick: startRound }, replay),
-          (config.exits ?? HOME_EXIT).map((exit, index) => h('a', { class: !replay && index === 0 ? 'btn btn--primary' : 'btn', href: exit.href }, exit.label)),
+          replay && h('button', { class: config.extra ? 'btn' : 'btn btn--primary', type: 'button', onclick: startRound }, replay),
+          (config.exits ?? HOME_EXIT).map((exit, index) => h('a', { class: !replay && !config.extra && index === 0 ? 'btn btn--primary' : 'btn', href: exit.href }, exit.label)),
         ),
       ),
     );

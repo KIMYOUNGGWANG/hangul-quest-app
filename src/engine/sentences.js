@@ -24,7 +24,7 @@ function trapReason({ blocks, traps }, trap) {
 }
 
 // What is wrong with the blocks in this order, one sentence per mistake. Empty when it is right.
-// The verb comes last and joined blocks stay together. Everything else may change places, and 저는 may be left out.
+// The verb comes last (`lastRule` words it for sentences that may end in something else) and joined blocks stay together. Everything else may change places, and 저는 may be left out.
 export function sentenceProblems(sentence, order) {
   const { blocks, parts, traps } = sentence;
   const used = order.filter((block) => block in traps);
@@ -34,7 +34,7 @@ export function sentenceProblems(sentence, order) {
   if (missing.length > 0) return [`Still missing: ${missing.join(', ')}.`];
 
   const verb = blocks.at(-1);
-  if (order.at(-1) !== verb) return [`The verb goes last: ${verb}.`];
+  if (order.at(-1) !== verb) return [`${sentence.lastRule ?? 'The verb goes last'}: ${verb}.`];
 
   return parts.flatMap((part) => part.slice(1).flatMap((block, index) => (order[order.indexOf(part[index]) + 1] === block ? [] : [`${part[index]} goes right before ${block}.`])));
 }

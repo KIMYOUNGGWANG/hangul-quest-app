@@ -15,23 +15,27 @@ function praise(text, order) {
   return ['Parts before the verb can move, so yours works. The usual order is ', ko(text), '.'];
 }
 
-function question(sentence) {
+export function sentenceQuestion(sentence, key) {
   const { en, text, blocks, traps } = sentence;
+  const right = blocks.join(' ');
   return {
-    key: `${info.id}:${text}`,
+    key,
     prompt: h('p', { class: 'prompt__scene' }, en),
     blocks: shuffle([...blocks, ...Object.keys(traps)]),
+    board: { spare: Object.keys(traps).length > 0 },
     accepts: (order) => sentenceProblems(sentence, order).length === 0,
     answer: text,
     answerText: text,
     explain: (order, correct) => [
       sentenceProblems(sentence, order).map((problem) => h('p', {}, mixed(problem))),
-      correct && h('p', {}, praise(text, order)),
+      correct && h('p', {}, praise(right, order)),
       listenControl(() => text, { quiet: true }),
     ],
     review: { q: en, a: text },
   };
 }
+
+const question = (sentence) => sentenceQuestion(sentence, `${info.id}:${sentence.text}`);
 
 export function recall(id) {
   const sentence = SENTENCES.find(({ text }) => text === id);

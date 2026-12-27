@@ -1,18 +1,23 @@
 import { STEPS } from '../data/letters.js';
 import { NOUNS } from '../data/nouns.js';
+import { PHRASES } from '../data/phrases.js';
 import { PRON_ITEMS } from '../data/pronounce-items.js';
 import { CARDS } from '../data/similar.js';
+import { STORIES } from '../data/stories.js';
 import { VERBS } from '../data/verbs.js';
+import { itemOfDay } from '../engine/calendar.js';
 import { conjugate } from '../engine/conjugate.js';
 import { PARTICLE_PAIRS, pickParticle } from '../engine/particles.js';
 import { pronounce } from '../engine/pronounce.js';
 import { dueKeys, nextDue } from '../engine/review.js';
+import { weakSpots } from '../engine/skills.js';
 import { closeTip, getState, isPersistent } from '../store.js';
-import { h } from './shared/dom.js';
-import { DAILY_ROUND, GAMES, LEARN, ROUND_SIZE, TOOLS } from './shared/games.js';
+import { h, mixed } from './shared/dom.js';
+import { DAILY_ROUND, FRIENDS, GAMES, GROUPS, LEARN, LIBRARY, ROUND_SIZE, TOOLS } from './shared/games.js';
 import { icon } from './shared/icons.js';
 import { mayBeErased, onHomeScreen } from './shared/install.js';
 import { pick } from './shared/random.js';
+import { listenControl, stopSpeaking } from './shared/speech.js';
 import { count, inDays, todayBrief } from './shared/widgets.js';
 import { knownCount } from './shared/words.js';
 
@@ -44,6 +49,15 @@ const SAMPLES = {
   'sound-detective': () => `${short(PRON_ITEMS, (item) => item.text, 3).text} → [ ? ]`,
   'politeness-ladder': () => ladder(short(VERBS, ladder, 12)),
   'nuance-cards': () => short(CARDS, (card) => card.title, 12).title,
+  loanwords: () => ['햄버거 = ', h('span', { class: 'slot' }, '?')],
+  'time-machine': () => '가요 → 갔어요',
+  chat: () => '응! / 네!',
+  dictation: () => 'ㅁ + ㅜ + ㄹ',
+  stories: () => '고양이 나비',
+  words: () => '가방, 나무, 달',
+  weak: () => '은? 는?',
+  challenge: () => '8 : ?',
+  send: () => '친구에게 한 문장',
   'sentence-check': () => {
     const { word } = short(NOUNS, (noun) => noun.word, 2);
     const right = pickParticle(word, 'object');
@@ -70,7 +84,7 @@ function tile(item, meta, feature, heading = 'h3') {
   );
 }
 
-const section = (title, tiles) => h('section', {}, h('h2', { class: 'section-title' }, title), h('div', { class: 'tiles' }, tiles));
+const section = (title, tiles, kind = 'tiles') => h('section', {}, h('h2', { class: 'section-title' }, title), h('div', { class: kind }, tiles));
 
 function keepTip({ xp, tipClosed }) {
   if (tipClosed) return null;
@@ -111,6 +125,17 @@ function dailyTile(state, due, feature) {
   return tile({ ...DAILY_ROUND, title, blurb: 'No need to choose a game. Takes a few minutes.' }, mix, feature, 'h2');
 }
 
+function phraseOfDay(day) {
+  const { ko, en, when } = itemOfDay(PHRASES, day);
+  return h(
+    'section',
+    { class: 'panel phrase', 'aria-labelledby': 'phrase-title' },
+    h('div', {}, h('h2', { class: 'phrase__label', id: 'phrase-title' }, 'Phrase of the day'), h('p', { class: 'phrase__ko', lang: 'ko' }, ko), h('p', { class: 'phrase__en' }, en)),
+    listenControl(() => ko, { quiet: true, label: 'Listen to the phrase of the day' }),
+    h('p', { class: 'phrase__when' }, mixed(when)),
+  );
+}
+
 export function mount(main) {
   const state = getState();
   const due = dueKeys(state.review, state.todayDate).length;
@@ -121,11 +146,14 @@ export function mount(main) {
   const learnTile = (feature) => tile(LEARN, [`${steps} of ${STEPS.length} steps finished`], feature);
   const reviewTile = (feature) => tile(REVIEW_TILE, [count(due, 'question')], feature);
   const known = knownCount(state);
-  const gameTiles = GAMES.map((game) => {
+  const gameTile = (game) => {
     const best = state.best[game.id] ?? 0;
     const record = game.id === 'first-words' ? known > 0 && `${known} of ${NOUNS.length} words known` : best > 0 && `Best: ${game.best(best)}`;
     return tile(game, [game.format, record].filter(Boolean), false);
-  });
+  };
+
+  const [weakest] = weakSpots(state.skills);
+  const libraryMeta = { stories: [`${STORIES.filter(({ id }) => state.stories.includes(id)).length} of ${STORIES.length} read`], words: [`${NOUNS.length} words`], weak: weakest ? [mixed(weakest.label)] : [] };
 
   main.append(
     h(
@@ -139,13 +167,16 @@ export function mount(main) {
         learning && section(steps > 0 ? 'Keep learning to read' : 'Can’t read Hangul yet?', [learnTile(due === 0)]),
         learning ? state.xp === 0 && section('Already reading Hangul?', [dailyTile(state, due, false)]) : dailyTile(state, due, true),
         todayBrief(state),
+        !learning && phraseOfDay(state.todayDate),
         due === 0 && saved > 0 && h('p', { class: 'hint' }, `${count(saved, 'question')} saved for review. The next one comes back ${inDays(nextDue(state.review))}.`),
         keepTip(state),
       ),
       h(
         'div',
         { class: 'home__play' },
-        section('Games', gameTiles),
+        GROUPS.map((group) => section(group, GAMES.filter((game) => game.group === group).map(gameTile), 'tiles tiles--compact')),
+        section('At your own pace', LIBRARY.map((item) => tile(item, libraryMeta[item.id], false))),
+        section('With friends', FRIENDS.map((item) => tile(item, [], false))),
         section('Tools', [!learning && due > 0 && reviewTile(false), ...TOOLS.map((tool) => tile(tool, [], false)), !learning && learnTile(false)]),
         h(
           'footer',
@@ -163,5 +194,5 @@ export function mount(main) {
     ),
   );
 
-  return { back: null, layout: 'wide' };
+  return { back: null, layout: 'wide', unmount: stopSpeaking };
 }

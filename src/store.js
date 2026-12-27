@@ -1,10 +1,16 @@
 // Progress is kept in this browser only, under one localStorage key. There is no account and no server.
 
+import { recentDays } from './engine/calendar.js';
+import { fromCode, toCode } from './engine/code.js';
+import { RECENT, skillOf } from './engine/skills.js';
 import { addDays, dayKey, isEntry, missed, recalled } from './engine/review.js';
 
 const KEY = 'hq.v1';
 export const REVIEW = 'review';
 export const DAILY = 'daily';
+export const CHALLENGE = 'challenge';
+export const WEAK = 'weak';
+const MIXED = [DAILY, CHALLENGE, WEAK];
 
 export const BASE_XP = 10;
 
@@ -112,6 +118,9 @@ const text = (value) => (typeof value === 'string' ? value : '');
 const ids = (value) => (Array.isArray(value) ? value.filter((id) => typeof id === 'string') : []);
 const tally = (value) =>
   Object.fromEntries(Object.entries(value && typeof value === 'object' ? value : {}).map(([key, count]) => [key, whole(count)]));
+const marks = (value) => Object.fromEntries(Object.entries(value && typeof value === 'object' ? value : {}).filter(([, item]) => typeof item === 'string' && /^[01]{1,10}$/.test(item)));
+const isDay = (day) => /^\d{4}-\d{2}-\d{2}$/.test(day) && addDays(day, 0) === day;
+const history = (value, today) => recentDays(Object.fromEntries(Object.entries(tally(value)).filter(([day, count]) => isDay(day) && count > 0)), today);
 const schedule = (value) => Object.fromEntries(Object.entries(value && typeof value === 'object' ? value : {}).filter(([, item]) => isEntry(item)));
 
 // Stored data can be missing, hand-edited or from an older build, so every field is rebuilt from it.
@@ -130,12 +139,15 @@ function parse(json) {
   const xp = whole(saved.xp);
   const lastActive = text(saved.lastActive);
   const sameDay = saved.todayDate === today;
+  const todayAnswered = sameDay ? whole(saved.todayAnswered) : 0;
+  // Versions before the calendar saved only the last day they were used.
+  const lastDay = whole(saved.todayAnswered) > 0 ? { [text(saved.todayDate)]: saved.todayAnswered } : {};
 
   return {
     xp,
     level: levelForXp(xp),
     goal: DAILY_GOALS.includes(saved.goal) ? saved.goal : (GOAL_FROM_XP.get(saved.dailyGoal) ?? DEFAULT_DAILY_GOAL),
-    todayAnswered: sameDay ? whole(saved.todayAnswered) : 0,
+    todayAnswered,
     todayDate: today,
     streak: lastActive === today || lastActive === addDays(today, -1) ? whole(saved.streak) : 0,
     lastActive,
@@ -145,9 +157,13 @@ function parse(json) {
     mastered: ids(saved.mastered),
     hangul: ids(saved.hangul),
     words: ids(saved.words),
+    stories: ids(saved.stories),
     badges: ids(saved.badges),
     review: schedule(saved.review),
+    skills: marks(saved.skills),
+    days: history({ ...lastDay, ...saved.days }, today),
     tipClosed: saved.tipClosed === true,
+    sender: text(saved.sender),
   };
 }
 
@@ -181,6 +197,13 @@ export function setDailyGoal(goal) {
   });
 }
 
+// The name put on sentences sent to friends.
+export function setSender(name) {
+  commit((state) => {
+    state.sender = name;
+  });
+}
+
 export function closeTip() {
   commit((state) => {
     state.tipClosed = true;
@@ -189,23 +212,15 @@ export function closeTip() {
 
 const CODE_PREFIX = 'HQ1-';
 
-// All progress as one line of plain letters, so it survives being pasted through notes and messengers.
-export function progressCode() {
-  const bytes = new TextEncoder().encode(JSON.stringify(read()));
-  return CODE_PREFIX + btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join('')).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
-}
+// All progress as one line of plain letters.
+export const progressCode = () => CODE_PREFIX + toCode(read());
 
 // The progress inside a code, or null when the text is not a whole code.
 export function readCode(input) {
   const code = input.replace(/\s+/g, '');
   if (!code.startsWith(CODE_PREFIX)) return null;
-  try {
-    const binary = atob(code.slice(CODE_PREFIX.length).replaceAll('-', '+').replaceAll('_', '/'));
-    const json = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(binary, (char) => char.charCodeAt(0)));
-    return Number.isFinite(JSON.parse(json)?.xp) ? parse(json) : null;
-  } catch {
-    return null;
-  }
+  const saved = fromCode(code.slice(CODE_PREFIX.length));
+  return Number.isFinite(saved?.xp) ? parse(JSON.stringify(saved)) : null;
 }
 
 export const replaceProgress = publish;
@@ -224,6 +239,12 @@ export function finishStep(stepId) {
   });
 }
 
+export function finishStory(storyId) {
+  commit((state) => {
+    if (!state.stories.includes(storyId)) state.stories.push(storyId);
+  });
+}
+
 // Questions that later versions of the app no longer contain.
 export function dropReviews(keys) {
   commit((state) => {
@@ -231,9 +252,16 @@ export function dropReviews(keys) {
   });
 }
 
+// Remembers how the last questions of the same skill went.
+function countSkill(state, key, correct) {
+  const skill = skillOf(key);
+  if (skill) state.skills[skill] = ((state.skills[skill] ?? '') + (correct ? '1' : '0')).slice(-RECENT);
+}
+
 // Counts one answered question, and says whether it is the one that reaches today's goal.
 function countToday(state) {
   state.todayAnswered += 1;
+  state.days[state.todayDate] = state.todayAnswered;
   return state.todayAnswered === state.goal;
 }
 
@@ -249,13 +277,14 @@ export function startSession(gameId) {
     },
 
     // `key` names the question. A miss in any game schedules it for review; only a right answer to a review moves it on.
-    // Daily practice mixes games, so each right answer counts for Review when the question was due, else for its own game.
+    // Daily practice, challenges and Weak Spots mix games, so each right answer counts for Review when the question was due, else for its own game.
     // `review` in the result is its new schedule: an entry, null when it was just learned, undefined when nothing changed.
     answer(correct, key) {
       if (!correct) {
         combo = 0;
         return commit((state) => {
           state.review[key] = missed(state.todayDate);
+          countSkill(state, key, false);
           return { correct, xp: 0, multiplier: 1, leveledTo: null, newBadges: [], goalReached: countToday(state), review: state.review[key] };
         });
       }
@@ -268,8 +297,9 @@ export function startSession(gameId) {
 
       return commit((state) => {
         const isDue = state.review[key]?.due <= state.todayDate;
-        const source = gameId !== DAILY ? gameId : isDue ? REVIEW : key.slice(0, key.indexOf(':'));
+        const source = !MIXED.includes(gameId) ? gameId : isDue ? REVIEW : key.slice(0, key.indexOf(':'));
         const levelBefore = state.level;
+        countSkill(state, key, true);
         state.xp += xp;
         state.level = levelForXp(state.xp);
         if (state.lastActive !== state.todayDate) {

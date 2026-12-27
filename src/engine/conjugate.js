@@ -138,6 +138,16 @@ export function explain(verb, form) {
   return { result, steps };
 }
 
+// Past forms learners make by mistake, likeliest first. Uncontracted forms such as 보았어요 are correct, so they are left out.
+export function pastMistakes(verb) {
+  const { stem, kind } = analyze(verb);
+  const inf = infinitive({ stem, kind }).form;
+  const uncontracted = kind === 'vowel' ? `${stem}${isBright(lastChar(stem)) ? '았' : '었'}어요` : null;
+  const answer = conjugate(verb, 'pastPolite');
+  const guesses = [`${stem}었어요`, `${stem}았어요`, conjugate(verb, 'polite'), `${stem}했어요`, `${replaceLast(inf, { final: 'ㅆ' })}요`];
+  return guesses.filter((guess) => guess !== answer && guess !== uncontracted);
+}
+
 export function conjugate(verb, form) {
   return explain(verb, form).result;
 }
