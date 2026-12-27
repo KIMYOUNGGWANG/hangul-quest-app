@@ -174,6 +174,12 @@ export const FRIENDS = [
     title: 'Send a Sentence',
     blurb: 'Turn your own Korean sentence into a puzzle for a friend.',
   },
+  {
+    id: 'make-sign',
+    href: '#/make-sign',
+    title: 'Make a Sign',
+    blurb: 'Write a few words for a friend. They become a sign in their alley.',
+  },
 ];
 
 export const TOOLS = [
