@@ -44,6 +44,7 @@ const L_TO_N_AFTER = new Set(['ㅁ', 'ㅇ', 'ㄱ', 'ㄷ', 'ㅂ']);
 // '별일까'처럼 '이다'가 붙은 말과 헷갈리는 것은 넣지 않는다.
 const N_INSERTION = [
   '십|육', '백|육', '천|육', '만|육',
+  ...['열', '스물', '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔'].flatMap((ten) => [`${ten}|여섯`, `${ten}|여덟`]),
   '서울|역', '용산|역', '강남|역', '신촌|역', '잠실|역', '명동|역', '시청|역', '부산|역', '대전|역', '인천|역', '지하철|역', '전철|역',
   '꽃|잎', '나뭇|잎', '깻|잎', '솔|잎', '풀|잎', '찻|잎', '단풍|잎',
   '집안|일', '볼|일', '옛|일', '뒷|일', '웬|일',
@@ -145,7 +146,8 @@ const FUTURE_TENSE = 'After the ending -(으)ㄹ, the next sound turns tense';
 
 // 앞 음절 a와 뒤 음절 b 사이의 경계 하나를 처리한다.
 // addN: ㄴ을 먼저 붙인다. tense: 된소리가 나는 이유. keepN: ㄴ 뒤의 ㄹ을 ㄴ으로 낸다. split: 받침을 대표음으로 바꾼 뒤 넘긴다.
-function boundary(a, b, { addN, tense: tenseWhy, keepN, split }, rules) {
+// apart: 띄어 쓴 두 어절 사이라서 구개음화가 없다 (옷 이름 → [오 디름]).
+function boundary(a, b, { addN, tense: tenseWhy, keepN, split, apart }, rules) {
   const rec = (id, change, msg) => {
     const from = compose(a) + compose(b);
     change();
@@ -180,7 +182,7 @@ function boundary(a, b, { addN, tense: tenseWhy, keepN, split }, rules) {
     }
     const G = a.f;
     const [keep, moving] = SPLIT[G] || ['', G];
-    if (!split && b.m === 'ㅣ' && PALATAL[moving]) {
+    if (!split && !apart && b.m === 'ㅣ' && PALATAL[moving]) {
       const soft = PALATAL[moving];
       rec('palatalization', () => { a.f = keep; b.i = soft; }, `${moving} before 이 softens into ${soft} instead of simply moving over`);
       return;
@@ -214,7 +216,7 @@ function boundary(a, b, { addN, tense: tenseWhy, keepN, split }, rules) {
     const asp = ASP_BEFORE_H[last];
     if (asp) {
       rec('aspiration', () => { a.f = keep; b.i = asp; }, `${last} and the following ㅎ merge into the breathy sound ${asp}`);
-      if (last === 'ㄷ' && b.m === 'ㅣ') {
+      if (!apart && last === 'ㄷ' && b.m === 'ㅣ') {
         rec('palatalization', () => { b.i = 'ㅊ'; }, 'The ㅌ made from ㄷ + ㅎ softens into ㅊ before ㅣ');
       }
     }
@@ -332,6 +334,43 @@ function followsFuture(before, run, after = '') {
   return DEPENDENT_NOUN.test(run);
 }
 
+// 띄어 쓴 두 어절을 한 호흡에 이어 말할 때 ㄴ이 붙는 자리 (표준 발음법 제29항 붙임 2: 할 일[할릴], 옷 입다[온닙따]).
+// 글자만으로는 알 수 없어서('삼 일'은 [사밀]) 앞뒤 말을 좁게 정해 둔다.
+const SINO_ENDING_L = /^(?:[이삼사오육칠팔구]?십)?[일칠팔]$/;
+const NATIVE_TENS = new Set(['열', '스물', '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔']);
+const BEFORE_WORK = new Set(['무슨', '어떤', '다른', '한', '하는', '많은']);
+const BEFORE_WEAR = new Set(['안', '못', '잘', '옷', '꼭', '다']);
+
+function addsNBetween(before, run) {
+  if (decompose(before.at(-1)).f === '') return false;
+  if (/^(?:여섯|여덟)/.test(run)) return NATIVE_TENS.has(before);
+  if (run.startsWith('요일')) return before === '무슨';
+  if (/^[입잊][다어고은을었는지]/.test(run)) return BEFORE_WEAR.has(before) || before.endsWith('을');
+  if (/^일(?:[이을은도]|이에요|입니다)?$/.test(run)) {
+    if (BEFORE_WORK.has(before)) return true;
+    return endsInL(before) && !NOT_MODIFIER.has(before) && !SINO_ENDING_L.test(before);
+  }
+  return false;
+}
+
+// 띄어 쓴 어절 사이를 잇는다. 앞 어절이 ㄱ, ㄷ, ㅂ 소리로 끝날 때와 ㄴ이 붙을 때만 바꾼다: 이때는 이어 말하면 반드시 소리가 달라진다.
+// ㄴ, ㄹ, ㅁ으로 끝나는 말의 연음(오늘 아침 → [오느 라침])은 천천히 말하면 일어나지 않아서 그대로 둔다. 띄어쓰기는 결과에 남긴다.
+function link(before, said, next, rules) {
+  const a = decompose(said.prev.at(-1));
+  const b = decompose(said.next[0]);
+  const addN = addsNBetween(before, next);
+  if (!addN && !OBSTRUENT_FINAL.has(a.f)) return said;
+  const from = rules.length;
+  boundary(a, b, { addN, apart: true }, rules);
+  for (const rule of rules.slice(from)) {
+    // boundary는 두 음절을 붙여서 적는다. 여기서는 띄어 쓴 자리를 보여 준다.
+    rule.en = rule.en.replace(`(${rule.from} → [${rule.to}])`, `(${rule.from[0]} ${rule.from.slice(1)} → [${rule.to[0]} ${rule.to.slice(1)}])`);
+    rule.from = `${rule.from[0]} ${rule.from.slice(1)}`;
+    rule.to = `${rule.to[0]} ${rule.to.slice(1)}`;
+  }
+  return { prev: said.prev.slice(0, -1) + compose(a), next: compose(b) + said.next.slice(1) };
+}
+
 export function pronounce(text) {
   const rules = [];
   // 짝수 번째는 한글이 아닌 부분, 홀수 번째는 한글 어절
@@ -348,5 +387,11 @@ export function pronounce(text) {
     rules.push({ id: 'tensification', from: `${last} ${said[0]}`, to: `${last} ${tense}`, en: `${FUTURE_TENSE} (${last} ${said[0]} → [${last} ${tense}]).` });
     return tense + said.slice(1);
   });
+  for (let index = 3; index < parts.length; index += 2) {
+    if (!spaced(index - 1)) continue;
+    const linked = link(parts[index - 2], { prev: output[index - 2], next: output[index] }, parts[index], rules);
+    output[index - 2] = linked.prev;
+    output[index] = linked.next;
+  }
   return { output: output.join(''), rules };
 }
