@@ -1181,13 +1181,232 @@ main {
 @media (min-width: 62em) {
   .home {
     grid-template-columns: var(--side) minmax(0, 1fr);
+    grid-template-areas: "today alley" "today play";
     align-items: start;
-    gap: var(--space-7);
+    gap: var(--space-6) var(--space-7);
+  }
+
+  .home__alley {
+    grid-area: alley;
+  }
+
+  .home__play {
+    grid-area: play;
   }
 
   .home__today {
+    grid-area: today;
     position: sticky;
     top: var(--space-5);
+  }
+}
+
+/* ---------- Alley: the home map. One street per level, one sign per game. ---------- */
+
+.home__alley {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.home__alley .screen-head {
+  margin-bottom: 0;
+}
+
+.levels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+@media (min-width: 36em) {
+  .levels {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.level {
+  justify-content: space-between;
+  min-height: var(--tap-sm);
+  padding-inline: var(--space-3);
+}
+
+.level[aria-pressed="true"] {
+  --face: var(--ink);
+  --face-ink: var(--surface);
+}
+
+.level__lit {
+  font-size: var(--text-xs);
+  opacity: 0.85;
+}
+
+/* The street: sky on top, a wall on each side, the road between. Colours change with the level's time of day. */
+.alley {
+  --sky-top: #3b2a5c;
+  --sky-low: #e8846b;
+  --wall: #2a2444;
+  --road: #4a4560;
+  --orb: #ffd9a0;
+  --orb-at: 72% 2.6rem;
+  --lamp: #ffd766;
+  --lamp-deep: #b8860b;
+  --windows: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='36'%3E%3Crect x='9' y='10' width='10' height='14' rx='1' fill='%23fff' fill-opacity='.16'/%3E%3C/svg%3E");
+  position: relative;
+  overflow: hidden;
+  padding: var(--space-8, 4rem) var(--space-3) var(--space-5);
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at var(--orb-at), var(--orb) 0 1rem, transparent 1.06rem),
+    repeating-linear-gradient(to bottom, rgb(255 255 255 / 0.55) 0 0.9rem, transparent 0.9rem 2rem) center bottom / 0.25rem calc(100% - 4.5rem) no-repeat,
+    linear-gradient(var(--road), var(--road)) center bottom / 36% calc(100% - 4rem) no-repeat,
+    var(--windows) left bottom / 1.75rem 2.25rem repeat,
+    linear-gradient(var(--wall), var(--wall)) left bottom / 100% calc(100% - 3.25rem) no-repeat,
+    linear-gradient(to bottom, var(--sky-top), var(--sky-low) 5rem);
+}
+
+.alley[data-time="night"] {
+  --sky-top: #0b0f2b;
+  --sky-low: #2b3170;
+  --wall: #161a38;
+  --road: #2c3050;
+  --orb: #f4f1dc;
+  --orb-at: 24% 2.4rem;
+}
+
+.alley[data-time="dawn"] {
+  --sky-top: #5b6fb5;
+  --sky-low: #f6c7a8;
+  --wall: #3a3f6b;
+  --road: #5a5f80;
+  --orb: #ffe9b8;
+  --orb-at: 50% 3.4rem;
+}
+
+.alley[data-time="day"] {
+  --sky-top: #5aa9ee;
+  --sky-low: #d9f0ff;
+  --wall: #5d6893;
+  --road: #7d859f;
+  --orb: #fff6c2;
+  --orb-at: 80% 2.2rem;
+}
+
+.alley__name {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-4);
+  color: #fff;
+  font: var(--w-black) var(--text-md) / var(--lh-ko) var(--font-ko);
+  text-shadow: 0 1px 0 rgb(var(--shade) / 0.6);
+}
+
+.alley__signs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(3.4rem, auto);
+  gap: 0 var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alley__signs > li {
+  display: grid;
+  padding-block: var(--space-2);
+}
+
+.alley__signs > li:nth-child(even) {
+  grid-column: 2;
+}
+
+.sign {
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+}
+
+.sign__ko {
+  overflow: hidden;
+  color: var(--accent);
+  font: var(--w-black) var(--text-lg) / var(--lh-ko) var(--font-ko);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sign__title {
+  font: var(--w-black) var(--text-sm) / var(--lh-snug) var(--font-display);
+}
+
+.sign__state {
+  color: var(--ink-soft);
+  font: var(--w-bold) var(--text-xs) / var(--lh-snug) var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sign--locked {
+  --face: #c9c6d6;
+  --rim: #6c6884;
+  box-shadow: none;
+  cursor: default;
+  transform: none !important;
+}
+
+.sign--locked .sign__ko,
+.sign--locked .sign__title,
+.sign--locked .sign__state {
+  color: #4a4763;
+}
+
+.sign--next {
+  --rim: var(--accent-deep);
+  outline: var(--ring) solid var(--lamp);
+  outline-offset: 2px;
+}
+
+.sign--next .sign__state {
+  color: var(--accent-deep);
+}
+
+.sign--lit {
+  --face: #fff1c4;
+  --rim: var(--lamp-deep);
+  box-shadow:
+    0 var(--edge) 0 var(--rim),
+    0 0 1.1rem 0.15rem rgb(255 215 102 / 0.75);
+}
+
+.sign--shining {
+  --face: var(--lamp);
+  --rim: var(--lamp-deep);
+  box-shadow:
+    0 var(--edge) 0 var(--rim),
+    0 0 1.6rem 0.45rem rgb(255 224 130 / 0.95);
+}
+
+:is(.sign--lit, .sign--shining) .sign__ko {
+  color: var(--ink);
+}
+
+:is(.sign--lit, .sign--shining) .sign__state {
+  color: #6b4e00;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sign--next {
+    animation: sign-blink 1.6s var(--ease-out) infinite;
+  }
+
+  .sign--fresh {
+    animation: pop var(--dur-slow) var(--ease-spring);
+  }
+}
+
+@keyframes sign-blink {
+  50% {
+    outline-color: transparent;
   }
 }
 
@@ -2236,6 +2455,64 @@ main {
 }
 
 /* ---------- Motion ---------- */
+
+/* ---------- Matching: pair the cards of two columns ---------- */
+
+.match {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.match__side {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.match__card {
+  grid-template-columns: var(--space-5) minmax(0, 1fr) var(--space-5);
+  padding-inline: var(--space-2);
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
+.match__card [lang="ko"] {
+  font-size: var(--text-lg);
+}
+
+.match__card[aria-pressed="true"] {
+  --face: var(--accent-wash);
+  --rim: var(--accent-deep);
+}
+
+.match__card[data-state="correct"]:disabled {
+  opacity: 1;
+}
+
+/* ---------- Dragging a block ---------- */
+
+.block {
+  touch-action: none;
+}
+
+.block--ghost {
+  position: fixed;
+  z-index: var(--z-toast);
+  margin: 0;
+  pointer-events: none;
+  transform: rotate(-3deg) scale(1.06);
+  box-shadow: var(--shadow-pop);
+}
+
+.block--lifted {
+  opacity: 0.35;
+}
+
+.builder__line[data-drop] {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+}
 
 @keyframes rise {
   from {
