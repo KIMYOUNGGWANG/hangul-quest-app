@@ -259,4 +259,13 @@ export const KEYBOARD = {
   format: `${ROUND_SIZE} words a round`,
 };
 
-export const entry = (id) => [...GAMES, ...HALLYU, KEYBOARD, LEARN, ...LIBRARY, ...FRIENDS, ...TOOLS].find((item) => item.id === id);
+// Speaking practice: listen, record yourself, compare. Self-rated, so it gives no XP and is not in Review.
+export const SPEAK = {
+  id: 'speak',
+  href: '#/speak',
+  title: 'Say It Aloud',
+  blurb: 'Listen, record yourself, and hear your voice next to the model.',
+  format: '6 sentences a round',
+};
+
+export const entry = (id) => [...GAMES, ...HALLYU, KEYBOARD, SPEAK, LEARN, ...LIBRARY, ...FRIENDS, ...TOOLS].find((item) => item.id === id);

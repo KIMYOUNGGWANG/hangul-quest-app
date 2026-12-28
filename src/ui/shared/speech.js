@@ -80,6 +80,27 @@ export function say(text) {
   });
 }
 
+// Says something and resolves when it has been said, at once on a device with no Korean voice. For playing things in turn.
+export function sayThen(text, rate = RATE) {
+  return koreanVoice().then(
+    (voice) =>
+      new Promise((resolve) => {
+        if (!voice) {
+          resolve(false);
+          return;
+        }
+        speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.voice = voice;
+        utterance.lang = voice.lang;
+        utterance.rate = rate;
+        utterance.onend = () => resolve(true);
+        utterance.onerror = () => resolve(false);
+        speechSynthesis.speak(utterance);
+      }),
+  );
+}
+
 export function stopSpeaking() {
   if (supported) speechSynthesis.cancel();
 }

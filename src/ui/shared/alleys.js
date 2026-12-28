@@ -1,10 +1,11 @@
 import { STAGES } from '../../data/keyboard.js';
 import { STEPS } from '../../data/letters.js';
 import { CARDS } from '../../data/similar.js';
+import { SETS } from '../../data/speak.js';
 import { SPEEDS } from '../../data/speeds.js';
 import { STORIES } from '../../data/stories.js';
 import { dueBySign } from '../../engine/flicker.js';
-import { GAMES, HALLYU, KEYBOARD, LEARN, LIBRARY } from './games.js';
+import { GAMES, HALLYU, KEYBOARD, LEARN, LIBRARY, SPEAK } from './games.js';
 
 // Home is four alleys, one per level. Each sign is a game that already exists; finishing it lights the sign.
 // A sign's light: 0 off, 1 lit (finished once), 2 shining (played well).
@@ -49,6 +50,15 @@ const keyboard = {
   },
 };
 
+// The speaking sign lights after one set was practiced and shines when all five were. The score is self-rated, so it is not used.
+const speak = {
+  id: SPEAK.id,
+  href: SPEAK.href,
+  title: SPEAK.title,
+  ko: '따라 말해요',
+  light: (state) => share(SETS.filter((set) => state.done.includes(`${SPEAK.id}/${set.id}`)).length, SETS.length),
+};
+
 export const ALLEYS = [
   {
     id: 'hangul',
@@ -77,6 +87,7 @@ export const ALLEYS = [
       game('sentences', '빵을 먹어요'),
       game('time-machine', '갔어요'),
       game('speed-ears', '빨리', scored('speed-ears', SPEEDS.length)),
+      speak,
     ],
   },
   {
