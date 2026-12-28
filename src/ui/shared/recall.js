@@ -15,6 +15,7 @@ import { recall as recallLoanword } from '../loanwords.js';
 import { recall as recallPast } from '../time-machine.js';
 import { recall as recallChat } from '../chat.js';
 import { recall as recallStory } from '../stories.js';
+import { recall as recallTale } from '../resident.js';
 import { recall as recallDictation } from '../dictation.js';
 import { h } from './dom.js';
 
@@ -33,6 +34,7 @@ const SOURCES = {
   loanwords: { recall: recallLoanword, task: 'Pick what this means.' },
   'time-machine': { recall: recallPast },
   stories: { recall: recallStory, task: 'Read the line, then answer.' },
+  resident: { recall: recallTale, task: 'Read the line, then answer.' },
   chat: { recall: recallChat, task: 'Pick the reply that fits the person best.' },
   dictation: { recall: recallDictation, task: 'Build the word you hear.' },
   'politeness-ladder': { recall: recallSituation, task: 'Pick the form that fits the situation.' },

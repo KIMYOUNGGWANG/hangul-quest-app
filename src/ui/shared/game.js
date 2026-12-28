@@ -7,6 +7,7 @@ import { matchBoard } from './match.js';
 import { sfx } from './sfx.js';
 import { announce, celebrate, newsFrom, showLevelUp } from './notify.js';
 import { stopSpeaking } from './speech.js';
+import { newlyOpen, openParts, residentHref } from './residents.js';
 import { inDays, setFill, stamp, track } from './widgets.js';
 
 const TICK_MS = 100;
@@ -57,6 +58,7 @@ export function mountGame(main, config) {
 
   let phase = 'intro';
   let session;
+  let openBefore = new Set();
   let round;
   let view;
   let question;
@@ -114,6 +116,7 @@ export function mountGame(main, config) {
   function startRound() {
     const refocus = body.contains(document.activeElement);
     session = startSession(config.gameId);
+    openBefore = openParts();
     round = config.createRound();
     asked = 0;
     score = 0;
@@ -364,6 +367,8 @@ export function mountGame(main, config) {
     const { totals } = session;
     const outcome = config.settle ? config.settle(score, round.total) : settle();
     const replay = config.replay ? config.replay() : 'Play again';
+    // Lighting a sign can open the next part of a resident's story.
+    const tales = newlyOpen(openBefore);
     const heading = h('h2', { class: 'section-title', tabindex: '-1' }, timed ? 'Time’s up' : 'Round complete');
     body.replaceChildren(
       h(
@@ -373,6 +378,14 @@ export function mountGame(main, config) {
         h('p', { class: 'summary__score' }, h('span', { class: 'summary__num num' }, score), h('span', { class: 'summary__unit' }, config.unit(round.total))),
         h('p', { class: 'summary__best' }, outcome.flag && h('span', { class: 'flag' }, icon('check'), outcome.flag), outcome.line),
         config.tally && h('p', { class: 'hint' }, config.tally()),
+        tales.map(({ resident, story }) =>
+          h(
+            'p',
+            { class: 'summary__tale' },
+            h('span', {}, ko(resident.name), ` has a new story: ${story.en}.`),
+            h('a', { class: 'btn btn--small', href: `${residentHref(resident)}/${story.id}` }, 'Read it'),
+          ),
+        ),
         h('dl', { class: 'facts' }, fact('XP earned', `+${totals.xp}`), fact('Best combo', totals.maxCombo), fact('Missed', misses.length)),
         totals.badges.length > 0 &&
           h(
