@@ -151,6 +151,8 @@ function signNode(sign, index, { next, before }) {
   const fresh = seen.has(sign.id) && sign.light > seen.get(sign.id);
   if (fresh) sfx.lit();
   seen.set(sign.id, sign.light);
+  // A Learn Hangul step whose letters were all written by hand carries a pencil mark, lit or not.
+  const pencil = getState().written.some((id) => sign.id === `hangul/${id}`);
   return h(
     'li',
     { style: `grid-row: ${index + 1} / span 2` },
@@ -159,11 +161,12 @@ function signNode(sign, index, { next, before }) {
       {
         class: `tile sign sign--${state}${fresh ? ' sign--fresh' : ''}`,
         href: sign.open ? sign.href : null,
-        'aria-label': `Sign ${index + 1}, ${sign.title}, ${said}`,
+        'aria-label': `Sign ${index + 1}, ${sign.title}, ${said}${pencil ? ' Its letters were written by hand.' : ''}`,
       },
       h('span', { class: 'sign__ko', lang: 'ko', 'aria-hidden': 'true' }, sign.ko),
       h('span', { class: 'sign__title', 'aria-hidden': 'true' }, `${index + 1}. ${sign.title}`),
       h('span', { class: 'sign__state', 'aria-hidden': 'true' }, sign.light === SHINING && '★ ', label),
+      pencil && h('span', { class: 'sign__pencil', 'aria-hidden': 'true' }, '✎ Written'),
     ),
   );
 }
