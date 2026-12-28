@@ -2,6 +2,7 @@ import { STEPS } from '../../data/letters.js';
 import { CARDS } from '../../data/similar.js';
 import { SPEEDS } from '../../data/speeds.js';
 import { STORIES } from '../../data/stories.js';
+import { dueBySign } from '../../engine/flicker.js';
 import { GAMES, LEARN, LIBRARY } from './games.js';
 
 // Home is four alleys, one per level. Each sign is a game that already exists; finishing it lights the sign.
@@ -101,4 +102,14 @@ export function walk(state, alley) {
 // The alley to show: the one chosen last, else the first with a sign still off.
 export function currentAlley(state) {
   return ALLEYS.find((alley) => alley.id === state.alley) ?? ALLEYS.find((alley) => walk(state, alley).lit < alley.signs.length) ?? ALLEYS[0];
+}
+
+const stepOf = (letter) => STEPS.find(({ items }) => items.some(({ text }) => text === letter))?.id ?? null;
+
+// The review questions that came back today, by the id of the sign they belong to. A sign with any flickers.
+export const flickers = (state) => dueBySign(state.review, state.todayDate, stepOf);
+
+// How many signs of an alley flicker: only a sign that is lit can.
+export function flickering(state, alley, due = flickers(state)) {
+  return walk(state, alley).signs.filter((sign) => sign.light > OFF && due.has(sign.id)).length;
 }
