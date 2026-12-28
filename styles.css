@@ -2441,6 +2441,78 @@ main {
   font: var(--w-bold) var(--text-sm) / var(--lh-ko) var(--font-ko);
 }
 
+/* ---------- Say it aloud ---------- */
+.speak {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.speak__count {
+  color: var(--ink-soft);
+  font-weight: var(--w-bold);
+}
+
+.speak__line {
+  display: grid;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.speak__ko {
+  font: var(--w-black) 1.9rem / 1.35 var(--font-ko);
+  word-break: keep-all;
+}
+
+.speak__said {
+  color: var(--accent-deep);
+  font: var(--w-bold) var(--text-lg) / 1.4 var(--font-ko);
+}
+
+.speak__why {
+  text-align: left;
+}
+
+.speak__why summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: var(--w-bold);
+  text-align: center;
+}
+
+.speak__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.speak__step {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+}
+
+.speak__label {
+  color: var(--ink-soft);
+  font: var(--w-bold) var(--text-md) / 1.3 var(--font-ui);
+}
+
+.speak__step .hint {
+  text-align: center;
+}
+
+.speak__rec[data-on] {
+  border-color: var(--bad, #b0277f);
+  background: var(--bad, #b0277f);
+  color: var(--surface);
+}
+
+.speak__rate {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
 /* ---------- Practice keyboard ---------- */
 .typing {
   display: grid;
