@@ -2,7 +2,8 @@ import { calendarWeeks, weeksInRow } from '../engine/calendar.js';
 import { DAILY_GOALS, badgeStatus, getState, isPersistent, setDailyGoal } from '../store.js';
 import { backupSection } from './backup.js';
 import { h } from './shared/dom.js';
-import { GAMES, HALLYU } from './shared/games.js';
+import { STAGES } from '../data/keyboard.js';
+import { GAMES, HALLYU, KEYBOARD, ROUND_SIZE } from './shared/games.js';
 import { icon } from './shared/icons.js';
 import { announce } from './shared/notify.js';
 import { count, goalMeter, levelMeter, stamp, streakFact } from './shared/widgets.js';
@@ -68,6 +69,14 @@ function badgeItem(badge) {
       : h('p', { class: 'badge__state' }, icon('lock'), `Locked · ${badge.progress} / ${badge.target}`),
   );
 }
+
+// Each typing stage keeps a best of its own.
+const TYPING = STAGES.map((stage) => ({
+  id: `${KEYBOARD.id}/${stage.id}`,
+  title: `${KEYBOARD.title}: ${stage.title}`,
+  href: `${KEYBOARD.href}/${stage.id}`,
+  best: (count) => `${count} of ${ROUND_SIZE}`,
+}));
 
 function bestItem(game, best) {
   return h(
@@ -157,7 +166,7 @@ export function mount(main, [part] = []) {
         'section',
         { class: 'section' },
         h('h2', { class: 'section-title' }, 'Best scores'),
-        h('ul', { class: 'bests' }, [...GAMES, ...HALLYU].map((game) => bestItem(game, state.best[game.id] ?? 0))),
+        h('ul', { class: 'bests' }, [...GAMES, ...HALLYU, ...TYPING].map((game) => bestItem(game, state.best[game.id] ?? 0))),
       ),
       backupSection(restored),
     ),
