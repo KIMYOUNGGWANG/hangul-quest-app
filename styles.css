@@ -1404,6 +1404,67 @@ main {
   }
 }
 
+/* A sign whose missed questions came back today. The glow stutters like a tired tube; the words say it too. */
+.sign--flicker {
+  /* The colour is written out: friends' signs sit outside the alley, where the lamp colours are not set. */
+  outline: 2px dashed #b8860b;
+  outline-offset: 3px;
+}
+
+.sign__fix {
+  justify-self: start;
+  padding: 0.1em 0.5em;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--ink);
+  color: #fff;
+  font: var(--w-bold) var(--text-xs) / var(--lh-snug) var(--font-display);
+}
+
+.level:has(.level__flicker) {
+  position: relative;
+}
+
+.level__flicker {
+  position: absolute;
+  top: -0.25rem;
+  right: -0.25rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border: var(--hairline) solid var(--ink);
+  border-radius: 50%;
+  /* The lamp colours live on the alley, and the level buttons sit outside it. */
+  background: #ffd766;
+  box-shadow: 0 0 0.4rem 0.1rem #ffd766;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sign--flicker {
+    animation: sign-flicker 2.8s linear infinite;
+  }
+
+  .level__flicker {
+    animation: sign-flicker 2.8s linear infinite;
+  }
+}
+
+@keyframes sign-flicker {
+  0%,
+  17%,
+  21%,
+  24%,
+  58%,
+  62%,
+  100% {
+    filter: none;
+  }
+
+  19%,
+  23%,
+  60% {
+    filter: brightness(0.68) saturate(0.5);
+  }
+}
+
 @keyframes sign-blink {
   50% {
     outline-color: transparent;
@@ -2321,6 +2382,17 @@ main {
 .sign__pencil {
   font: var(--w-bold) var(--text-xs, 0.75rem) / 1 var(--font-display);
   opacity: 0.85;
+}
+
+/* ---------- Fix the light ---------- */
+.fix-banner {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--stroke) dashed #b8860b;
+  border-radius: var(--radius-lg);
+  background: #fff1c4;
+  color: var(--ink);
 }
 
 /* ---------- Writing by hand ---------- */
