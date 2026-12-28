@@ -40,10 +40,10 @@ function speak(text, voice, button, rate) {
   utterance.voice = voice;
   utterance.lang = voice.lang;
   utterance.rate = rate;
-  const settle = () => button.removeAttribute('data-speaking');
+  const settle = () => button?.removeAttribute('data-speaking');
   utterance.onend = settle;
   utterance.onerror = settle;
-  button.setAttribute('data-speaking', '');
+  button?.setAttribute('data-speaking', '');
   speechSynthesis.speak(utterance);
 }
 
@@ -71,6 +71,13 @@ export function listenControl(getText, { quiet = false, label = null, autoplay =
     if (autoplay && slot.isConnected) speak(getText(), voice, button, rate);
   });
   return slot;
+}
+
+// Says something without a button, for a moment the app chooses itself. Silent on a device with no Korean voice.
+export function say(text) {
+  koreanVoice().then((voice) => {
+    if (voice) speak(text, voice, null, RATE);
+  });
 }
 
 export function stopSpeaking() {
