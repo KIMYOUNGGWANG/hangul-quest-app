@@ -168,6 +168,7 @@ function parse(json) {
     hangul: ids(saved.hangul),
     words: ids(saved.words),
     stories: ids(saved.stories),
+    tales: ids(saved.tales),
     done: ids(saved.done),
     skipped: ids(saved.skipped),
     written: ids(saved.written),
@@ -266,6 +267,13 @@ export function wroteLetter() {
 export function finishWriting(stepId) {
   commit((state) => {
     if (!state.written.includes(stepId)) state.written.push(stepId);
+  });
+}
+
+// One part of a resident's story was read and its questions answered.
+export function finishTale(taleId) {
+  commit((state) => {
+    if (!state.tales.includes(taleId)) state.tales.push(taleId);
   });
 }
 

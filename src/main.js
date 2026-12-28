@@ -20,6 +20,7 @@ const ROUTES = [
   [/^\/dictation$/, () => import('./ui/dictation.js')],
   [/^\/challenge(?:\/(.*))?$/, () => import('./ui/challenge.js')],
   [/^\/stories(?:\/([\w-]+))?(?:\/(quiz))?$/, () => import('./ui/stories.js')],
+  [/^\/resident\/([\w-]+)(?:\/([\w-]+))?(?:\/(quiz))?$/, () => import('./ui/resident.js')],
   [/^\/words$/, () => import('./ui/words.js')],
   [/^\/weak(?:\/([\w-]+))?$/, () => import('./ui/weak.js')],
   [/^\/speed-ears$/, () => import('./ui/speed-ears.js')],
