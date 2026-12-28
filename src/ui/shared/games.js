@@ -127,6 +127,50 @@ export const GAMES = [
   },
 ];
 
+// The games of the Hallyu alley. They hang only there, not in the lists on the home screen.
+export const HALLYU = [
+  {
+    id: 'fan-words',
+    href: '#/fan-words',
+    title: 'Fan Words',
+    blurb: 'Read a word fans use, then pick what it means.',
+    format: `${ROUND_SIZE} questions`,
+    best: (count) => `${count} of ${ROUND_SIZE}`,
+  },
+  {
+    id: 'titles',
+    href: '#/titles',
+    title: 'What Do I Call You?',
+    blurb: 'Pick 오빠, 언니, 형, 누나 and the rest by who is speaking.',
+    format: `${ROUND_SIZE} questions`,
+    best: (count) => `${count} of ${ROUND_SIZE}`,
+  },
+  {
+    id: 'drama-lines',
+    href: '#/drama-lines',
+    title: 'Drama Lines',
+    blurb: 'Pick the short line that fits the scene.',
+    format: `${ROUND_SIZE} questions`,
+    best: (count) => `${count} of ${ROUND_SIZE}`,
+  },
+  {
+    id: 'cheers',
+    href: '#/cheers',
+    title: 'One-line Cheer',
+    blurb: 'Put the words in order to cheer for someone.',
+    format: `${ROUND_SIZE} questions`,
+    best: (count) => `${count} of ${ROUND_SIZE}`,
+  },
+  {
+    id: 'tickets',
+    href: '#/tickets',
+    title: 'Read the Ticket',
+    blurb: 'Find the date, the time and your seat on a concert ticket.',
+    format: `${ROUND_SIZE} questions`,
+    best: (count) => `${count} of ${ROUND_SIZE}`,
+  },
+];
+
 export const DAILY_ROUND = {
   id: 'daily',
   href: '#/daily',
@@ -197,4 +241,4 @@ export const TOOLS = [
   },
 ];
 
-export const entry = (id) => [...GAMES, LEARN, ...LIBRARY, ...FRIENDS, ...TOOLS].find((item) => item.id === id);
+export const entry = (id) => [...GAMES, ...HALLYU, LEARN, ...LIBRARY, ...FRIENDS, ...TOOLS].find((item) => item.id === id);

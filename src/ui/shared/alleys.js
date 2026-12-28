@@ -3,7 +3,7 @@ import { CARDS } from '../../data/similar.js';
 import { SPEEDS } from '../../data/speeds.js';
 import { STORIES } from '../../data/stories.js';
 import { dueBySign } from '../../engine/flicker.js';
-import { GAMES, LEARN, LIBRARY } from './games.js';
+import { GAMES, HALLYU, LEARN, LIBRARY } from './games.js';
 
 // Home is four alleys, one per level. Each sign is a game that already exists; finishing it lights the sign.
 // A sign's light: 0 off, 1 lit (finished once), 2 shining (played well).
@@ -23,7 +23,7 @@ const scored = (id, shineAt) => (state) => {
 const share = (have, all) => (have >= all ? SHINING : have > 0 ? LIT : OFF);
 
 function game(id, ko, light = scored(id, SHINE_AT)) {
-  const { href, title } = [...GAMES, ...LIBRARY].find((item) => item.id === id);
+  const { href, title } = [...GAMES, ...HALLYU, ...LIBRARY].find((item) => item.id === id);
   return { id, href, title, ko, light };
 }
 
@@ -79,12 +79,23 @@ export const ALLEYS = [
       game('stories', '고양이 나비', (state) => share(state.stories.length, STORIES.length)),
     ],
   },
+  // A bonus alley beside the four levels. It opens once Hangul is under way and has no skip test.
+  {
+    id: 'hallyu',
+    title: 'Hallyu',
+    ko: '한류',
+    time: 'neon',
+    blurb: 'Words and lines for fans of Korean music and dramas.',
+    bonus: true,
+    needs: 'hangul',
+    signs: [game('fan-words', '최애'), game('titles', '오빠 · 언니'), game('drama-lines', '괜찮아?'), game('cheers', '응원할게요'), game('tickets', '3층 12열')],
+  },
 ];
 
 // Every sign of an alley with its light and whether it can be opened: the first one always can, the others once the
 // sign before them is lit, and all of them after the alley's skip test. `next` is the sign to play now.
 export function walk(state, alley) {
-  const skipped = state.skipped.includes(alley.id);
+  const skipped = !alley.bonus && state.skipped.includes(alley.id);
   const lights = alley.signs.map((sign) => sign.light(state));
   const signs = alley.signs.map((sign, index) => ({
     ...sign,
@@ -99,9 +110,17 @@ export function walk(state, alley) {
   };
 }
 
-// The alley to show: the one chosen last, else the first with a sign still off.
+// An alley that needs another one stays shut until that alley has a lit sign or its skip test was passed.
+export function shut(state, alley) {
+  if (!alley.needs) return false;
+  const needed = ALLEYS.find(({ id }) => id === alley.needs);
+  return !state.skipped.includes(needed.id) && walk(state, needed).lit === 0;
+}
+
+// The alley to show: the one chosen last, else the first open one with a sign still off.
 export function currentAlley(state) {
-  return ALLEYS.find((alley) => alley.id === state.alley) ?? ALLEYS.find((alley) => walk(state, alley).lit < alley.signs.length) ?? ALLEYS[0];
+  const open = ALLEYS.filter((alley) => !shut(state, alley));
+  return open.find((alley) => alley.id === state.alley) ?? open.find((alley) => walk(state, alley).lit < alley.signs.length) ?? ALLEYS[0];
 }
 
 const stepOf = (letter) => STEPS.find(({ items }) => items.some(({ text }) => text === letter))?.id ?? null;

@@ -17,6 +17,11 @@ import { recall as recallChat } from '../chat.js';
 import { recall as recallStory } from '../stories.js';
 import { recall as recallTale } from '../resident.js';
 import { recall as recallDictation } from '../dictation.js';
+import { recall as recallFanWord } from '../fan-words.js';
+import { recall as recallDramaLine } from '../drama-lines.js';
+import { recall as recallCheer } from '../cheers.js';
+import { recall as recallTitle } from '../titles.js';
+import { recall as recallTicket } from '../tickets.js';
 import { h } from './dom.js';
 
 // Questions from different games are mixed, so each one says what to do. Particle Rush questions already do.
@@ -37,6 +42,11 @@ const SOURCES = {
   resident: { recall: recallTale, task: 'Read the line, then answer.' },
   chat: { recall: recallChat, task: 'Pick the reply that fits the person best.' },
   dictation: { recall: recallDictation, task: 'Build the word you hear.' },
+  'fan-words': { recall: recallFanWord, task: 'Pick what this means.' },
+  'drama-lines': { recall: recallDramaLine, task: 'Pick the line that fits the scene.' },
+  cheers: { recall: recallCheer, task: 'Put the words in order.' },
+  titles: { recall: recallTitle },
+  tickets: { recall: recallTicket, task: 'Read the ticket, then answer.' },
   'politeness-ladder': { recall: recallSituation, task: 'Pick the form that fits the situation.' },
   hangul: { recall: recallLetter, task: 'Pick how this is read.' },
   'nuance-cards': { recall: recallCard, task: 'Pick what fits the blank.' },
