@@ -105,13 +105,17 @@ const LIST = [
   },
 ];
 
-export const STORIES = LIST.map(({ id, title, en, lines, quiz }) => ({
-  id,
-  title,
-  en,
-  lines: lines.map(([marked, english]) => {
-    const words = marked.split('|').map((word) => word.split('='));
-    return { words, en: english, text: words.map(([word]) => word).join(' ') };
-  }),
-  quiz: quiz.map(([ask, from, options]) => ({ ask, from, options, answer: options[0] })),
-}));
+// Turns the short notation above into stories ready to show.
+export const build = (list) =>
+  list.map(({ id, title, en, lines, quiz }) => ({
+    id,
+    title,
+    en,
+    lines: lines.map(([marked, english]) => {
+      const words = marked.split('|').map((word) => word.split('='));
+      return { words, en: english, text: words.map(([word]) => word).join(' ') };
+    }),
+    quiz: quiz.map(([ask, from, options]) => ({ ask, from, options, answer: options[0] })),
+  }));
+
+export const STORIES = build(LIST);

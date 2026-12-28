@@ -31,9 +31,24 @@ export function compose({ initial, medial, final = '' }) {
   return String.fromCharCode(BASE + (i * 21 + m) * 28 + f);
 }
 
+// 숫자로 끝나면 한자어 수로 읽은 끝소리를 돌려준다: 3(삼) → ㅁ, 10(십) → ㅂ, 100(백) → ㄱ.
+const DIGIT_FINALS = ['ㅇ', 'ㄹ', '', 'ㅁ', '', '', 'ㄱ', 'ㄹ', 'ㄹ', ''];
+
+function numberFinal(digits) {
+  const zeros = digits.length - digits.replace(/0+$/, '').length;
+  if (zeros === 0) return DIGIT_FINALS[Number(digits.at(-1))];
+  if (zeros === digits.length) return 'ㅇ'; // 0은 '영'
+  if (zeros === 1) return 'ㅂ'; // 십
+  if (zeros === 2) return 'ㄱ'; // 백
+  if (zeros < 8) return 'ㄴ'; // 천, 만
+  if (zeros < 12) return 'ㄱ'; // 억
+  return ''; // 조
+}
+
 export function lastFinal(word) {
   for (let k = word.length - 1; k >= 0; k--) {
     if (isHangulSyllable(word[k])) return decompose(word[k]).final;
+    if (/[0-9]/.test(word[k])) return numberFinal(word.slice(0, k + 1).match(/[0-9,]+$/)[0].replace(/,/g, ''));
   }
   return '';
 }

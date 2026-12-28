@@ -1181,13 +1181,310 @@ main {
 @media (min-width: 62em) {
   .home {
     grid-template-columns: var(--side) minmax(0, 1fr);
+    grid-template-areas: "today alley" "today play";
     align-items: start;
-    gap: var(--space-7);
+    gap: var(--space-6) var(--space-7);
+  }
+
+  .home__alley {
+    grid-area: alley;
+  }
+
+  .home__play {
+    grid-area: play;
   }
 
   .home__today {
+    grid-area: today;
     position: sticky;
     top: var(--space-5);
+  }
+}
+
+/* ---------- Alley: the home map. One street per level, one sign per game. ---------- */
+
+.home__alley {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.home__alley .screen-head {
+  margin-bottom: 0;
+}
+
+.levels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+@media (min-width: 36em) {
+  .levels {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.level {
+  justify-content: space-between;
+  min-height: var(--tap-sm);
+  padding-inline: var(--space-3);
+}
+
+/* The bonus alley's button takes a row of its own, under the four levels. */
+.level--bonus {
+  grid-column: 1 / -1;
+}
+
+.level[aria-pressed="true"] {
+  --face: var(--ink);
+  --face-ink: var(--surface);
+}
+
+.level__lit {
+  font-size: var(--text-xs);
+  opacity: 0.85;
+}
+
+/* The street: sky on top, a wall on each side, the road between. Colours change with the level's time of day. */
+.alley {
+  --sky-top: #3b2a5c;
+  --sky-low: #e8846b;
+  --wall: #2a2444;
+  --road: #4a4560;
+  --orb: #ffd9a0;
+  --orb-at: 72% 2.6rem;
+  --lamp: #ffd766;
+  --lamp-deep: #b8860b;
+  --windows: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='36'%3E%3Crect x='9' y='10' width='10' height='14' rx='1' fill='%23fff' fill-opacity='.16'/%3E%3C/svg%3E");
+  position: relative;
+  overflow: hidden;
+  padding: var(--space-8, 4rem) var(--space-3) var(--space-5);
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at var(--orb-at), var(--orb) 0 1rem, transparent 1.06rem),
+    repeating-linear-gradient(to bottom, rgb(255 255 255 / 0.55) 0 0.9rem, transparent 0.9rem 2rem) center bottom / 0.25rem calc(100% - 4.5rem) no-repeat,
+    linear-gradient(var(--road), var(--road)) center bottom / 36% calc(100% - 4rem) no-repeat,
+    var(--windows) left bottom / 1.75rem 2.25rem repeat,
+    linear-gradient(var(--wall), var(--wall)) left bottom / 100% calc(100% - 3.25rem) no-repeat,
+    linear-gradient(to bottom, var(--sky-top), var(--sky-low) 5rem);
+}
+
+.alley[data-time="night"] {
+  --sky-top: #0b0f2b;
+  --sky-low: #2b3170;
+  --wall: #161a38;
+  --road: #2c3050;
+  --orb: #f4f1dc;
+  --orb-at: 24% 2.4rem;
+}
+
+.alley[data-time="dawn"] {
+  --sky-top: #5b6fb5;
+  --sky-low: #f6c7a8;
+  --wall: #3a3f6b;
+  --road: #5a5f80;
+  --orb: #ffe9b8;
+  --orb-at: 50% 3.4rem;
+}
+
+/* The bonus alley: neon at night. */
+.alley[data-time="neon"] {
+  --sky-top: #14082b;
+  --sky-low: #7a1f6b;
+  --wall: #1d1233;
+  --road: #33264d;
+  --orb: #ff8ad8;
+  --orb-at: 30% 2.3rem;
+  --lamp: #ffb3e6;
+  --lamp-deep: #b0277f;
+}
+
+.alley[data-time="day"] {
+  --sky-top: #5aa9ee;
+  --sky-low: #d9f0ff;
+  --wall: #5d6893;
+  --road: #7d859f;
+  --orb: #fff6c2;
+  --orb-at: 80% 2.2rem;
+}
+
+.alley__name {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-4);
+  color: #fff;
+  font: var(--w-black) var(--text-md) / var(--lh-ko) var(--font-ko);
+  text-shadow: 0 1px 0 rgb(var(--shade) / 0.6);
+}
+
+.alley__signs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(3.4rem, auto);
+  gap: 0 var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alley__signs > li {
+  display: grid;
+  padding-block: var(--space-2);
+}
+
+.alley__signs > li:nth-child(even) {
+  grid-column: 2;
+}
+
+.sign {
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+}
+
+.sign__ko {
+  overflow: hidden;
+  color: var(--accent);
+  font: var(--w-black) var(--text-lg) / var(--lh-ko) var(--font-ko);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sign__title {
+  font: var(--w-black) var(--text-sm) / var(--lh-snug) var(--font-display);
+}
+
+.sign__state {
+  color: var(--ink-soft);
+  font: var(--w-bold) var(--text-xs) / var(--lh-snug) var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sign--locked {
+  --face: #c9c6d6;
+  --rim: #6c6884;
+  box-shadow: none;
+  cursor: default;
+  transform: none !important;
+}
+
+.sign--locked .sign__ko,
+.sign--locked .sign__title,
+.sign--locked .sign__state {
+  color: #4a4763;
+}
+
+.sign--next {
+  --rim: var(--accent-deep);
+  outline: var(--ring) solid var(--lamp);
+  outline-offset: 2px;
+}
+
+.sign--next .sign__state {
+  color: var(--accent-deep);
+}
+
+.sign--lit {
+  --face: #fff1c4;
+  --rim: var(--lamp-deep);
+  box-shadow:
+    0 var(--edge) 0 var(--rim),
+    0 0 1.1rem 0.15rem rgb(255 215 102 / 0.75);
+}
+
+.sign--shining {
+  --face: var(--lamp);
+  --rim: var(--lamp-deep);
+  box-shadow:
+    0 var(--edge) 0 var(--rim),
+    0 0 1.6rem 0.45rem rgb(255 224 130 / 0.95);
+}
+
+:is(.sign--lit, .sign--shining) .sign__ko {
+  color: var(--ink);
+}
+
+:is(.sign--lit, .sign--shining) .sign__state {
+  color: #6b4e00;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sign--next {
+    animation: sign-blink 1.6s var(--ease-out) infinite;
+  }
+
+  .sign--fresh {
+    animation: pop var(--dur-slow) var(--ease-spring);
+  }
+}
+
+/* A sign whose missed questions came back today. The glow stutters like a tired tube; the words say it too. */
+.sign--flicker {
+  /* The colour is written out: friends' signs sit outside the alley, where the lamp colours are not set. */
+  outline: 2px dashed #b8860b;
+  outline-offset: 3px;
+}
+
+.sign__fix {
+  justify-self: start;
+  padding: 0.1em 0.5em;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--ink);
+  color: #fff;
+  font: var(--w-bold) var(--text-xs) / var(--lh-snug) var(--font-display);
+}
+
+.level:has(.level__flicker) {
+  position: relative;
+}
+
+.level__flicker {
+  position: absolute;
+  top: -0.25rem;
+  right: -0.25rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border: var(--hairline) solid var(--ink);
+  border-radius: 50%;
+  /* The lamp colours live on the alley, and the level buttons sit outside it. */
+  background: #ffd766;
+  box-shadow: 0 0 0.4rem 0.1rem #ffd766;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sign--flicker {
+    animation: sign-flicker 2.8s linear infinite;
+  }
+
+  .level__flicker {
+    animation: sign-flicker 2.8s linear infinite;
+  }
+}
+
+@keyframes sign-flicker {
+  0%,
+  17%,
+  21%,
+  24%,
+  58%,
+  62%,
+  100% {
+    filter: none;
+  }
+
+  19%,
+  23%,
+  60% {
+    filter: brightness(0.68) saturate(0.5);
+  }
+}
+
+@keyframes sign-blink {
+  50% {
+    outline-color: transparent;
   }
 }
 
@@ -1914,6 +2211,436 @@ main {
   font-weight: var(--w-bold);
 }
 
+/* ---------- Make a sign ---------- */
+.sign-rows {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sign-row {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-4);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.sign-row[data-error] {
+  border-color: var(--error-deep);
+}
+
+.sign-row__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-weight: var(--w-bold);
+}
+
+.sign-row__said {
+  min-height: 1lh;
+  color: var(--ink-soft, var(--ink));
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.sign-count {
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.friends {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.friends__signs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.friends__signs > li {
+  display: grid;
+  min-width: 0;
+}
+
+.sign-lines {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sign-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.sign-line__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sign-line__ko {
+  font: var(--w-bold) var(--text-lg) / var(--lh-ko) var(--font-ko);
+}
+
+.sign-line__said {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+/* ---------- Stroke order ---------- */
+.stroke-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stroke-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.stroke-card__box {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--radius-md);
+  background: var(--paper, transparent);
+}
+
+.stroke-card__name {
+  font: var(--w-black) var(--text-lg) / 1 var(--font-ko);
+}
+
+.stroke-card__steps {
+  margin: 0;
+  padding-left: 1.2em;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.stroke-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.stroke-art__stroke {
+  --pen: var(--ink);
+}
+
+.stroke-art__stroke[data-n='1'] {
+  --pen: #c2410c;
+}
+
+.stroke-art__stroke[data-n='2'] {
+  --pen: #1d4ed8;
+}
+
+.stroke-art__stroke[data-n='3'] {
+  --pen: #15803d;
+}
+
+.stroke-art__stroke[data-n='4'] {
+  --pen: #7e22ce;
+}
+
+.stroke-art__line,
+.stroke-art__head {
+  fill: none;
+  stroke: var(--pen);
+  stroke-width: calc(4 * var(--thin, 1));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stroke-art__dot {
+  fill: var(--pen);
+}
+
+.stroke-art__num {
+  fill: #fff;
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.done--pencil {
+  color: var(--accent);
+}
+
+.sign__pencil {
+  font: var(--w-bold) var(--text-xs, 0.75rem) / 1 var(--font-display);
+  opacity: 0.85;
+}
+
+/* ---------- Ticket ---------- */
+/* A made-up concert ticket to read: a stub with a dashed tear line. */
+.ticket {
+  width: 100%;
+  max-width: 22rem;
+  padding: var(--space-3) var(--space-4);
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  text-align: left;
+}
+
+.ticket__title {
+  padding-bottom: var(--space-2);
+  border-bottom: 2px dashed var(--line);
+  font: var(--w-black) var(--text-md) / var(--lh-ko) var(--font-ko);
+}
+
+.ticket__rows {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+}
+
+.ticket__rows > div {
+  display: grid;
+  grid-template-columns: 3.5em 1fr;
+  gap: var(--space-3);
+}
+
+.ticket__rows dt {
+  color: var(--ink-soft);
+  font: var(--w-bold) var(--text-sm) / var(--lh-ko) var(--font-ko);
+}
+
+.ticket__rows dd {
+  margin: 0;
+  font: var(--w-bold) var(--text-sm) / var(--lh-ko) var(--font-ko);
+}
+
+/* ---------- Residents ---------- */
+/* A lit window at the foot of the alley: the resident's home. */
+.resident {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: var(--stroke) solid #1f1b33;
+  border-radius: var(--radius-md);
+  background: #fff1c4;
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: 0 0 1rem 0.1rem rgb(255 215 102 / 0.6);
+}
+
+.resident--dark {
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+  box-shadow: none;
+}
+
+.resident__where {
+  font: var(--w-black) var(--text-md) / var(--lh-ko) var(--font-ko);
+}
+
+.resident__note {
+  font: var(--w-bold) var(--text-xs) / var(--lh-snug) var(--font-display);
+}
+
+.resident__bubble {
+  position: absolute;
+  top: -0.9rem;
+  right: var(--space-3);
+  padding: 0.15em 0.7em;
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: #fff;
+  font: var(--w-black) var(--text-xs) / var(--lh-ko) var(--font-ko);
+}
+
+.resident__place {
+  color: var(--ink-soft);
+  font: var(--w-bold) var(--text-sm) / var(--lh-ko) var(--font-ko);
+}
+
+.resident__new {
+  color: var(--accent);
+  font-weight: var(--w-bold);
+}
+
+.tile--locked {
+  opacity: 0.6;
+  box-shadow: none;
+}
+
+.summary__tale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: #fff1c4;
+  color: var(--ink);
+}
+
+/* ---------- Fix the light ---------- */
+.fix-banner {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--stroke) dashed #b8860b;
+  border-radius: var(--radius-lg);
+  background: #fff1c4;
+  color: var(--ink);
+}
+
+/* ---------- Writing by hand ---------- */
+.writing__stage {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+}
+
+.writing > .hint {
+  margin-top: var(--space-4);
+}
+
+.writing__progress {
+  color: var(--ink-soft);
+  font-weight: var(--w-bold);
+}
+
+.writing__task {
+  text-align: center;
+}
+
+.writing__letter {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  font: var(--w-black) var(--text-2xl, 2rem) / 1 var(--font-ko);
+}
+
+.writing__sound {
+  color: var(--ink-soft);
+  font: var(--w-bold) var(--text-md, 1rem) / 1 var(--font-display);
+}
+
+.writing__result {
+  min-height: 1lh;
+}
+
+.pad {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+  width: min(100%, 20rem);
+}
+
+.pad__box {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  cursor: crosshair;
+  /* The finger writes here, so the page must not scroll or zoom under it. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pad[data-done] .pad__box {
+  border-color: var(--success-deep);
+}
+
+.pad__box path,
+.pad__box polyline {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pad__rule {
+  stroke: var(--line);
+  stroke-width: 0.6;
+  stroke-dasharray: 2 3;
+}
+
+.pad__ghost path {
+  stroke: var(--line);
+  stroke-width: calc(9 * var(--thin, 1));
+}
+
+.pad__path {
+  stroke: var(--accent-wash, var(--line));
+  stroke-width: calc(9 * var(--thin, 1));
+}
+
+.pad__arrow {
+  stroke: var(--accent);
+  stroke-width: calc(3 * var(--thin, 1));
+}
+
+.pad__start,
+.pad__runner {
+  fill: var(--accent);
+}
+
+.pad__runner {
+  opacity: 0.55;
+}
+
+.pad__done path {
+  stroke: var(--ink);
+  stroke-width: calc(7 * var(--thin, 1));
+}
+
+.pad__drawn {
+  stroke: var(--accent);
+  stroke-width: calc(5 * var(--thin, 1));
+}
+
+.pad__drawn[data-wrong] {
+  stroke: var(--error-deep);
+  opacity: 0;
+  transition: opacity var(--dur-slow, 0.5s) var(--ease-out, ease-out) 0.25s;
+  animation: shake var(--dur-slow) var(--ease-out);
+}
+
+.pad__status {
+  min-height: 2lh;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
 .examples {
   display: flex;
   flex-wrap: wrap;
@@ -2236,6 +2963,64 @@ main {
 }
 
 /* ---------- Motion ---------- */
+
+/* ---------- Matching: pair the cards of two columns ---------- */
+
+.match {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.match__side {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.match__card {
+  grid-template-columns: var(--space-5) minmax(0, 1fr) var(--space-5);
+  padding-inline: var(--space-2);
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
+.match__card [lang="ko"] {
+  font-size: var(--text-lg);
+}
+
+.match__card[aria-pressed="true"] {
+  --face: var(--accent-wash);
+  --rim: var(--accent-deep);
+}
+
+.match__card[data-state="correct"]:disabled {
+  opacity: 1;
+}
+
+/* ---------- Dragging a block ---------- */
+
+.block {
+  touch-action: none;
+}
+
+.block--ghost {
+  position: fixed;
+  z-index: var(--z-toast);
+  margin: 0;
+  pointer-events: none;
+  transform: rotate(-3deg) scale(1.06);
+  box-shadow: var(--shadow-pop);
+}
+
+.block--lifted {
+  opacity: 0.35;
+}
+
+.builder__line[data-drop] {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+}
 
 @keyframes rise {
   from {

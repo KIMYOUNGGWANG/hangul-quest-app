@@ -11,13 +11,21 @@ const ROUTES = [
   [/^\/particle-rush$/, () => import('./ui/particle-rush.js')],
   [/^\/sentences$/, () => import('./ui/sentences.js')],
   [/^\/send$/, () => import('./ui/send.js')],
+  [/^\/make-sign$/, () => import('./ui/make-sign.js')],
   [/^\/sent\/(.*)$/, () => import('./ui/sent.js')],
+  [/^\/sign\/([\w-]*)(?:\/(play))?$/, () => import('./ui/sign.js')],
   [/^\/loanwords$/, () => import('./ui/loanwords.js')],
   [/^\/time-machine$/, () => import('./ui/time-machine.js')],
   [/^\/chat$/, () => import('./ui/chat.js')],
   [/^\/dictation$/, () => import('./ui/dictation.js')],
   [/^\/challenge(?:\/(.*))?$/, () => import('./ui/challenge.js')],
   [/^\/stories(?:\/([\w-]+))?(?:\/(quiz))?$/, () => import('./ui/stories.js')],
+  [/^\/resident\/([\w-]+)(?:\/([\w-]+))?(?:\/(quiz))?$/, () => import('./ui/resident.js')],
+  [/^\/fan-words$/, () => import('./ui/fan-words.js')],
+  [/^\/drama-lines$/, () => import('./ui/drama-lines.js')],
+  [/^\/cheers$/, () => import('./ui/cheers.js')],
+  [/^\/titles$/, () => import('./ui/titles.js')],
+  [/^\/tickets$/, () => import('./ui/tickets.js')],
   [/^\/words$/, () => import('./ui/words.js')],
   [/^\/weak(?:\/([\w-]+))?$/, () => import('./ui/weak.js')],
   [/^\/speed-ears$/, () => import('./ui/speed-ears.js')],
@@ -25,8 +33,11 @@ const ROUTES = [
   [/^\/sound-detective$/, () => import('./ui/sound-detective.js')],
   [/^\/politeness-ladder$/, () => import('./ui/politeness-ladder.js')],
   [/^\/nuance-cards(?:\/([\w-]+))?(?:\/(quiz))?$/, () => import('./ui/nuance-cards.js')],
-  [/^\/hangul(?:\/([\w-]+))?(?:\/(quiz))?$/, () => import('./ui/hangul.js')],
+  [/^\/hangul(?:\/([\w-]+))?(?:\/(quiz|write))?$/, () => import('./ui/hangul.js')],
   [/^\/review$/, () => import('./ui/review.js')],
+  [/^\/fix\/([\w/:-]+)$/, () => import('./ui/review.js')],
+  [/^\/skip\/([\w-]+)$/, () => import('./ui/skip.js')],
+  [/^\/strokes$/, () => import('./ui/strokes.js')],
   [/^\/sentence-check$/, () => import('./ui/sentence-check.js')],
   [/^\/pron-lab$/, () => import('./ui/pron-lab.js')],
   [/^\/progress(?:\/(keep))?$/, () => import('./ui/progress.js')],
@@ -95,6 +106,13 @@ async function show() {
   setChrome(screen);
   window.scrollTo({ top: 0, behavior: 'instant' });
   if (arriving) main.querySelector('h1')?.focus();
+
+  // A sign that flickers offers to fix its light before anything else on its screen.
+  if (path !== '/') {
+    const { fixBanner } = await import('./ui/shared/fix-banner.js');
+    const banner = ticket === visit ? fixBanner(path) : null;
+    if (banner) (main.querySelector('.screen-head') ?? main.firstElementChild)?.after(banner);
+  }
 }
 
 document.querySelector('.skip-link').addEventListener('click', (event) => {

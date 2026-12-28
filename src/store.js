@@ -10,7 +10,8 @@ export const REVIEW = 'review';
 export const DAILY = 'daily';
 export const CHALLENGE = 'challenge';
 export const WEAK = 'weak';
-const MIXED = [DAILY, CHALLENGE, WEAK];
+export const SKIP = 'skip';
+const MIXED = [DAILY, CHALLENGE, WEAK, SKIP];
 
 export const BASE_XP = 10;
 
@@ -121,6 +122,15 @@ const tally = (value) =>
 const marks = (value) => Object.fromEntries(Object.entries(value && typeof value === 'object' ? value : {}).filter(([, item]) => typeof item === 'string' && /^[01]{1,10}$/.test(item)));
 const isDay = (day) => /^\d{4}-\d{2}-\d{2}$/.test(day) && addDays(day, 0) === day;
 const history = (value, today) => recentDays(Object.fromEntries(Object.entries(tally(value)).filter(([day, count]) => isDay(day) && count > 0)), today);
+// Signs friends sent: the code inside each link, the best score on it and whether a round was ever finished.
+export const SIGN_ROOM = 20;
+function signList(value) {
+  const kept = new Map();
+  for (const item of Array.isArray(value) ? value : []) {
+    if (item && typeof item.code === 'string' && /^[\w-]{1,1700}$/.test(item.code)) kept.set(item.code, { code: item.code, best: whole(item.best), done: item.done === true });
+  }
+  return [...kept.values()].slice(-SIGN_ROOM);
+}
 const schedule = (value) => Object.fromEntries(Object.entries(value && typeof value === 'object' ? value : {}).filter(([, item]) => isEntry(item)));
 
 // Stored data can be missing, hand-edited or from an older build, so every field is rebuilt from it.
@@ -158,6 +168,13 @@ function parse(json) {
     hangul: ids(saved.hangul),
     words: ids(saved.words),
     stories: ids(saved.stories),
+    tales: ids(saved.tales),
+    done: ids(saved.done),
+    skipped: ids(saved.skipped),
+    written: ids(saved.written),
+    alley: text(saved.alley),
+    signs: signList(saved.signs),
+    sound: saved.sound !== false,
     badges: ids(saved.badges),
     review: schedule(saved.review),
     skills: marks(saved.skills),
@@ -239,6 +256,86 @@ export function finishStep(stepId) {
   });
 }
 
+// One letter written by hand counts toward today's goal. It earns no XP and does not touch the streak.
+export function wroteLetter() {
+  commit((state) => {
+    countToday(state);
+  });
+}
+
+// Every letter of a Learn Hangul step was written by hand.
+export function finishWriting(stepId) {
+  commit((state) => {
+    if (!state.written.includes(stepId)) state.written.push(stepId);
+  });
+}
+
+// One part of a resident's story was read and its questions answered.
+export function finishTale(taleId) {
+  commit((state) => {
+    if (!state.tales.includes(taleId)) state.tales.push(taleId);
+  });
+}
+
+// Sound effects on or off. The Korean voice is not part of this.
+export function setSound(on) {
+  commit((state) => {
+    state.sound = on;
+  });
+}
+
+// The alley the home screen shows.
+export function setAlley(alleyId) {
+  commit((state) => {
+    state.alley = alleyId;
+  });
+}
+
+// Passing an alley's skip test opens all its signs. It lights none of them.
+export function openAlley(alleyId) {
+  commit((state) => {
+    if (!state.skipped.includes(alleyId)) state.skipped.push(alleyId);
+  });
+}
+
+// A best score kept under any name, for rounds that settle themselves (a Learn Hangul step).
+export function keepBest(name, score) {
+  commit((state) => {
+    if (score > (state.best[name] ?? 0)) state.best[name] = score;
+  });
+}
+
+// Keeps a friend's sign. False when there is no room left for a new one.
+export function keepSign(code) {
+  return commit((state) => {
+    if (state.signs.some((sign) => sign.code === code)) return true;
+    if (state.signs.length >= SIGN_ROOM) return false;
+    state.signs.push({ code, best: 0, done: false });
+    return true;
+  });
+}
+
+// Takes a sign away, with the questions from it that were waiting in Review. `id` is the sign's short name in their keys.
+export function removeSign(code, id) {
+  commit((state) => {
+    state.signs = state.signs.filter((sign) => sign.code !== code);
+    for (const key of Object.keys(state.review)) if (key.startsWith(`sign:${id}|`)) delete state.review[key];
+  });
+}
+
+// A finished round on a friend's sign lights it. Says the best score so far and whether this one beat it.
+export function signResult(code, score) {
+  return commit((state) => {
+    const sign = state.signs.find((item) => item.code === code);
+    if (!sign) return { best: score, isNewBest: false };
+    const previous = sign.best;
+    const isNewBest = !sign.done || score > previous;
+    sign.done = true;
+    sign.best = Math.max(previous, score);
+    return { best: sign.best, isNewBest };
+  });
+}
+
 export function finishStory(storyId) {
   commit((state) => {
     if (!state.stories.includes(storyId)) state.stories.push(storyId);
@@ -256,6 +353,11 @@ export function dropReviews(keys) {
 function countSkill(state, key, correct) {
   const skill = skillOf(key);
   if (skill) state.skills[skill] = ((state.skills[skill] ?? '') + (correct ? '1' : '0')).slice(-RECENT);
+}
+
+function learnWord(state, key) {
+  const [, word] = key.match(/^first-words:([^|]+)/) ?? [];
+  if (word && !state.words.includes(word)) state.words.push(word);
 }
 
 // Counts one answered question, and says whether it is the one that reaches today's goal.
@@ -307,8 +409,7 @@ export function startSession(gameId) {
           state.lastActive = state.todayDate;
         }
         state.correct[source] = (state.correct[source] ?? 0) + 1;
-        const [, word] = key.match(/^first-words:([^|]+)/) ?? [];
-        if (word && !state.words.includes(word)) state.words.push(word);
+        learnWord(state, key);
         state.maxCombo = Math.max(state.maxCombo, combo);
 
         const newBadges = BADGES.filter((badge) => !state.badges.includes(badge.id) && badge.count(state) >= badge.target);
@@ -334,9 +435,18 @@ export function startSession(gameId) {
       });
     },
 
+    // The other questions a matching question answered along with its own: their words count as known too.
+    alsoRight(keys) {
+      commit((state) => {
+        for (const key of keys) learnWord(state, key);
+      });
+    },
+
     finish(score) {
       return commit((state) => {
         const previous = state.best[gameId] ?? 0;
+        // A round played to the end lights the game's sign on the home screen, whatever the score.
+        if (!state.done.includes(gameId)) state.done.push(gameId);
         if (score > previous) state.best[gameId] = score;
         return { best: Math.max(previous, score), isNewBest: score > previous };
       });

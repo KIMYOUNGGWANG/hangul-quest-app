@@ -1,6 +1,9 @@
 import { dueKeys } from '../engine/review.js';
 import { REVIEW, getState } from '../store.js';
+import { flickers } from './shared/alleys.js';
 import { h } from './shared/dom.js';
+import { signById } from './shared/fix-banner.js';
+import { sfx } from './shared/sfx.js';
 import { mountGame } from './shared/game.js';
 import { ROUND_SIZE } from './shared/games.js';
 import { shuffle } from './shared/random.js';
@@ -39,8 +42,48 @@ function nothingDue(main) {
   return { title: TITLE };
 }
 
-export function mount(main) {
+// Only the questions of one flickering sign. Answering them all makes its light steady again.
+function fix(main, signId) {
+  const sign = signById(signId);
+  const name = sign?.title ?? 'this sign';
+  const heading = `Fix the light: ${name}`;
+  const left = () => flickers(getState()).get(signId) ?? [];
+  const back = [{ href: '#/', label: 'Back to the alley' }, sign && { href: sign.href, label: `Practice ${name}` }].filter(Boolean);
+
+  if (left().length === 0) {
+    main.append(
+      h(
+        'div',
+        { class: 'screen' },
+        h('header', { class: 'screen-head' }, h('h1', { tabindex: '-1' }, heading), h('p', { class: 'lede' }, 'The light is steady. Nothing from this sign is due today.')),
+        h('div', { class: 'actions' }, back.map(({ href, label }, index) => h('a', { class: index === 0 ? 'btn btn--primary' : 'btn', href }, label))),
+      ),
+    );
+    return { title: heading };
+  }
+
+  const game = mountGame(main, {
+    gameId: REVIEW,
+    heading,
+    lede: 'Only the questions you missed at this sign. Answer them and the light stops flickering.',
+    unit: (total) => `of ${total} correct`,
+    exits: back,
+    createRound: () => roundOf(left().slice(0, ROUND_SIZE)),
+    settle() {
+      const still = left().length;
+      if (still > 0) return { line: `${count(still, 'question')} from this sign still due today.` };
+      sfx.lit();
+      return { flag: 'The light is steady again', line: 'Anything you missed just now comes back tomorrow.' };
+    },
+    replay: () => (left().length > 0 ? 'Keep fixing' : null),
+  });
+
+  return { title: heading, ...game };
+}
+
+export function mount(main, [signId] = []) {
   dropGone();
+  if (signId) return fix(main, signId);
   if (due().length === 0) return nothingDue(main);
 
   const game = mountGame(main, {

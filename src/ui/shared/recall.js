@@ -7,6 +7,7 @@ import { recall as recallParticle } from '../particle-rush.js';
 import { recall as recallSituation } from '../politeness-ladder.js';
 import { recall as recallSentence } from '../sentences.js';
 import { recall as recallSent } from '../sent.js';
+import { recall as recallSign } from '../sign.js';
 import { recall as recallSound } from '../sound-detective.js';
 import { recall as recallTwin } from '../sound-twins.js';
 import { recall as recallSpeed } from '../speed-ears.js';
@@ -14,7 +15,13 @@ import { recall as recallLoanword } from '../loanwords.js';
 import { recall as recallPast } from '../time-machine.js';
 import { recall as recallChat } from '../chat.js';
 import { recall as recallStory } from '../stories.js';
+import { recall as recallTale } from '../resident.js';
 import { recall as recallDictation } from '../dictation.js';
+import { recall as recallFanWord } from '../fan-words.js';
+import { recall as recallDramaLine } from '../drama-lines.js';
+import { recall as recallCheer } from '../cheers.js';
+import { recall as recallTitle } from '../titles.js';
+import { recall as recallTicket } from '../tickets.js';
 import { h } from './dom.js';
 
 // Questions from different games are mixed, so each one says what to do. Particle Rush questions already do.
@@ -24,14 +31,22 @@ const SOURCES = {
   'particle-rush': { recall: recallParticle },
   sentences: { recall: recallSentence, task: 'Put the words in order.' },
   sent: { recall: recallSent, task: 'Put the words in order.' },
+  // A friend's sign asks in several ways, so each of its questions says what to do itself.
+  sign: { recall: recallSign },
   'sound-detective': { recall: recallSound, task: 'Pick how this is really pronounced.' },
   'sound-twins': { recall: recallTwin, task: 'Pick the word you hear.' },
   'speed-ears': { recall: recallSpeed, task: 'Pick what this means.' },
   loanwords: { recall: recallLoanword, task: 'Pick what this means.' },
   'time-machine': { recall: recallPast },
   stories: { recall: recallStory, task: 'Read the line, then answer.' },
+  resident: { recall: recallTale, task: 'Read the line, then answer.' },
   chat: { recall: recallChat, task: 'Pick the reply that fits the person best.' },
   dictation: { recall: recallDictation, task: 'Build the word you hear.' },
+  'fan-words': { recall: recallFanWord, task: 'Pick what this means.' },
+  'drama-lines': { recall: recallDramaLine, task: 'Pick the line that fits the scene.' },
+  cheers: { recall: recallCheer, task: 'Put the words in order.' },
+  titles: { recall: recallTitle },
+  tickets: { recall: recallTicket, task: 'Read the ticket, then answer.' },
   'politeness-ladder': { recall: recallSituation, task: 'Pick the form that fits the situation.' },
   hangul: { recall: recallLetter, task: 'Pick how this is read.' },
   'nuance-cards': { recall: recallCard, task: 'Pick what fits the blank.' },
