@@ -10,7 +10,7 @@ import { pronounce } from '../engine/pronounce.js';
 import { dueKeys, nextDue } from '../engine/review.js';
 import { weakSpots } from '../engine/skills.js';
 import { closeTip, getState, isPersistent, setAlley } from '../store.js';
-import { ALLEYS, LIT, OFF, SHINING, currentAlley, flickering, flickers, walk } from './shared/alleys.js';
+import { ALLEYS, LIT, OFF, SHINING, currentAlley, flickering, flickers, shut, walk } from './shared/alleys.js';
 import { h, mixed } from './shared/dom.js';
 import { SIGN_ROUND } from '../engine/sign.js';
 import { keptSigns } from './sign.js';
@@ -256,8 +256,11 @@ function alleyBlock(onPick) {
   const alley = currentAlley(state);
   const { signs, lit, next, allOpen } = walk(state, alley);
   const due = flickers(state);
+  const levels = ALLEYS.filter((item) => !item.bonus);
   const number = ALLEYS.indexOf(alley) + 1;
-  const following = ALLEYS[number % ALLEYS.length];
+  // After the last sign the button leads to the next alley that is open.
+  const following = [...ALLEYS.slice(number), ...ALLEYS.slice(0, number)].find((item) => !shut(state, item));
+  const canSkip = !allOpen && !alley.bonus;
 
   return h(
     'div',
@@ -266,16 +269,23 @@ function alleyBlock(onPick) {
       'header',
       { class: 'screen-head' },
       h('h1', { tabindex: '-1' }, `${alley.title} alley`),
-      h('p', { class: 'lede' }, `Level ${number} of ${ALLEYS.length}. ${alley.blurb} Finish a sign to light it.`),
+      h('p', { class: 'lede' }, `${alley.bonus ? 'Bonus alley' : `Level ${number} of ${levels.length}`}. ${alley.blurb} Finish a sign to light it.`),
     ),
     h(
       'div',
       { class: 'levels', role: 'group', 'aria-label': 'Levels' },
       ALLEYS.map((item, index) =>
-        h(
+        shut(state, item)
+          ? h(
+              'button',
+              { class: 'btn btn--small level level--bonus', type: 'button', disabled: true },
+              h('span', { class: 'level__name' }, `★ ${item.title}`),
+              h('span', { class: 'level__lit' }, `Light a ${ALLEYS.find(({ id }) => id === item.needs).title} sign first`),
+            )
+          : h(
           'button',
-          { class: 'btn btn--small level', type: 'button', 'aria-pressed': String(item === alley), onclick: () => onPick(item.id) },
-          h('span', { class: 'level__name' }, `${index + 1} ${item.title}`),
+          { class: `btn btn--small level${item.bonus ? ' level--bonus' : ''}`, type: 'button', 'aria-pressed': String(item === alley), onclick: () => onPick(item.id) },
+          h('span', { class: 'level__name' }, `${item.bonus ? '★' : index + 1} ${item.title}`),
           // The alley on screen shows its own flickering signs, so only the other alleys need the dot.
           item !== alley && flickerCount(state, item, due) > 0 && h('span', { class: 'level__flicker', role: 'img', 'aria-label': `${count(flickerCount(state, item, due), 'light')} flickering` }),
           h('span', { class: 'level__lit num' }, `${walk(state, item).lit}/${item.signs.length}`),
@@ -295,9 +305,9 @@ function alleyBlock(onPick) {
       next
         ? h('a', { class: 'btn btn--primary', href: next.href }, `Start here: ${next.title}`)
         : h('button', { class: 'btn btn--primary', type: 'button', onclick: () => onPick(following.id) }, `All ${lit} signs lit. Go to ${following.title}`),
-      !allOpen && h('a', { class: 'btn', href: `#/skip/${alley.id}`, 'data-skip': '' }, 'Know this already? Skip test'),
+      canSkip && h('a', { class: 'btn', href: `#/skip/${alley.id}`, 'data-skip': '' }, 'Know this already? Skip test'),
     ),
-    h('p', { class: 'hint' }, `${lit} of ${signs.length} signs lit. Keys: arrows move between signs, L changes level${allOpen ? '' : ', T takes the skip test'}.`),
+    h('p', { class: 'hint' }, `${lit} of ${signs.length} signs lit. Keys: arrows move between signs, L changes level${canSkip ? ', T takes the skip test' : ''}.`),
     friendsBlock(state),
   );
 }
@@ -337,8 +347,8 @@ export function mount(main) {
     if (event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
     const key = event.key.toLowerCase();
     if (key === 'l') {
-      const now = ALLEYS.indexOf(currentAlley(getState()));
-      pick(ALLEYS[(now + 1) % ALLEYS.length].id);
+      const open = ALLEYS.filter((item) => !shut(getState(), item));
+      pick(open[(open.indexOf(currentAlley(getState())) + 1) % open.length].id);
     } else if (key === 't') {
       alley.querySelector('[data-skip]')?.click();
     } else if (key.startsWith('arrow')) {

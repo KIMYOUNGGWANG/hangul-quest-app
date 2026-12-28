@@ -2,7 +2,7 @@ import { calendarWeeks, weeksInRow } from '../engine/calendar.js';
 import { DAILY_GOALS, badgeStatus, getState, isPersistent, setDailyGoal } from '../store.js';
 import { backupSection } from './backup.js';
 import { h } from './shared/dom.js';
-import { GAMES } from './shared/games.js';
+import { GAMES, HALLYU } from './shared/games.js';
 import { icon } from './shared/icons.js';
 import { announce } from './shared/notify.js';
 import { count, goalMeter, levelMeter, stamp, streakFact } from './shared/widgets.js';
@@ -157,7 +157,7 @@ export function mount(main, [part] = []) {
         'section',
         { class: 'section' },
         h('h2', { class: 'section-title' }, 'Best scores'),
-        h('ul', { class: 'bests' }, GAMES.map((game) => bestItem(game, state.best[game.id] ?? 0))),
+        h('ul', { class: 'bests' }, [...GAMES, ...HALLYU].map((game) => bestItem(game, state.best[game.id] ?? 0))),
       ),
       backupSection(restored),
     ),
