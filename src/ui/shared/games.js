@@ -36,6 +36,15 @@ export const GAMES = [
     best: (count) => `${count} of ${ROUND_SIZE}`,
   },
   {
+    id: 'street',
+    href: '#/street',
+    title: 'Read the Street',
+    group: 'Word games',
+    blurb: 'Read a menu, a shop door and other signs you meet on a Korean street.',
+    format: `${ROUND_SIZE} questions`,
+    best: (count) => `${count} of ${ROUND_SIZE}`,
+  },
+  {
     id: 'particle-rush',
     href: '#/particle-rush',
     title: 'Particle Rush',

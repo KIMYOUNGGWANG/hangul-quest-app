@@ -50,7 +50,7 @@ export const ALLEYS = [
     ko: '낱말',
     time: 'night',
     blurb: 'Everyday words and numbers, by eye and by ear.',
-    signs: [game('first-words', '엄마'), game('numbers', '하나 둘 셋'), game('sound-twins', '달 · 딸 · 탈'), game('dictation', 'ㅁ + ㅜ + ㄹ')],
+    signs: [game('first-words', '엄마'), game('numbers', '하나 둘 셋'), game('sound-twins', '달 · 딸 · 탈'), game('dictation', 'ㅁ + ㅜ + ㄹ'), game('street', '당기세요')],
   },
   {
     id: 'sentences',

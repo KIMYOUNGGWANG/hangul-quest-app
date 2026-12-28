@@ -12,13 +12,14 @@ export function standing(resident, state = getState()) {
   const { lit } = walk(state, alley);
   const total = alley.signs.length;
   const skipped = state.skipped.includes(alley.id);
-  const open = openCount(lit, total, skipped);
-  const parts = resident.stories.map((story, index) => ({
-    story,
-    open: index < open,
-    read: state.tales.includes(story.id),
-    toGo: signsToGo(index, lit, total, skipped),
-  }));
+  const earned = openCount(lit, total, skipped);
+  // A part that was read stays open, even when the alley later gets another sign and asks for more.
+  const parts = resident.stories.map((story, index) => {
+    const read = state.tales.includes(story.id);
+    const open = read || index < earned;
+    return { story, open, read, toGo: open ? 0 : signsToGo(index, lit, total, skipped) };
+  });
+  const open = parts.filter((part) => part.open).length;
   return { alley, open, parts, read: parts.filter((part) => part.read).length, fresh: parts.find((part) => part.open && !part.read) ?? null };
 }
 
