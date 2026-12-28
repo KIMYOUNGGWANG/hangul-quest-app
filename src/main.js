@@ -27,6 +27,7 @@ const ROUTES = [
   [/^\/titles$/, () => import('./ui/titles.js')],
   [/^\/tickets$/, () => import('./ui/tickets.js')],
   [/^\/street$/, () => import('./ui/street.js')],
+  [/^\/keyboard(?:\/([\w-]+))?$/, () => import('./ui/keyboard.js')],
   [/^\/words$/, () => import('./ui/words.js')],
   [/^\/weak(?:\/([\w-]+))?$/, () => import('./ui/weak.js')],
   [/^\/speed-ears$/, () => import('./ui/speed-ears.js')],
