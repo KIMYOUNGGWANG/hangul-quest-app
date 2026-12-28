@@ -55,6 +55,7 @@ const SAMPLES = {
   'time-machine': () => '가요 → 갔어요',
   chat: () => '응! / 네!',
   dictation: () => 'ㅁ + ㅜ + ㄹ',
+  street: () => '당기세요 · 포장',
   stories: () => '고양이 나비',
   words: () => '가방, 나무, 달',
   weak: () => '은? 는?',
