@@ -1,6 +1,7 @@
 // Which signs flicker. A missed question comes back on its due day (see review.js); until it is answered again,
 // the sign it came from flickers. Review keys are '<game id>:<id>', so the game id says which sign, with two
-// exceptions: a Learn Hangul letter belongs to the step that teaches it, and a friend's sign has its own id inside.
+// exceptions: a Learn Hangul letter belongs to the step that teaches it, a friend's sign has its own id inside,
+// and a question from a resident's story belongs to that resident's window.
 
 // The sign a review key belongs to, or null for a key no sign owns. `stepOf` gives the Learn Hangul step id of a letter.
 export function signOf(key, stepOf) {
@@ -14,6 +15,11 @@ export function signOf(key, stepOf) {
   if (game === 'sign') {
     const sign = id.split('|')[0];
     return sign ? `friend:${sign}` : null;
+  }
+  // A resident's story ids are '<resident id>-<part>'.
+  if (game === 'resident') {
+    const resident = id.split('-')[0];
+    return resident ? `resident:${resident}` : null;
   }
   return game;
 }
