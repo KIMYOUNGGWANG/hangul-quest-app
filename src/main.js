@@ -29,6 +29,7 @@ const ROUTES = [
   [/^\/nuance-cards(?:\/([\w-]+))?(?:\/(quiz))?$/, () => import('./ui/nuance-cards.js')],
   [/^\/hangul(?:\/([\w-]+))?(?:\/(quiz|write))?$/, () => import('./ui/hangul.js')],
   [/^\/review$/, () => import('./ui/review.js')],
+  [/^\/fix\/([\w/:-]+)$/, () => import('./ui/review.js')],
   [/^\/skip\/([\w-]+)$/, () => import('./ui/skip.js')],
   [/^\/strokes$/, () => import('./ui/strokes.js')],
   [/^\/sentence-check$/, () => import('./ui/sentence-check.js')],
@@ -99,6 +100,13 @@ async function show() {
   setChrome(screen);
   window.scrollTo({ top: 0, behavior: 'instant' });
   if (arriving) main.querySelector('h1')?.focus();
+
+  // A sign that flickers offers to fix its light before anything else on its screen.
+  if (path !== '/') {
+    const { fixBanner } = await import('./ui/shared/fix-banner.js');
+    const banner = ticket === visit ? fixBanner(path) : null;
+    if (banner) (main.querySelector('.screen-head') ?? main.firstElementChild)?.after(banner);
+  }
 }
 
 document.querySelector('.skip-link').addEventListener('click', (event) => {
