@@ -4,6 +4,7 @@ import { copyText } from './copy.js';
 import { h, ko, mixed } from './dom.js';
 import { icon } from './icons.js';
 import { matchBoard } from './match.js';
+import { typingBoard } from './keyboard.js';
 import { sfx } from './sfx.js';
 import { announce, celebrate, newsFrom, showLevelUp } from './notify.js';
 import { stopSpeaking } from './speech.js';
@@ -188,7 +189,8 @@ export function mountGame(main, config) {
     }
     phase = 'question';
     asked += 1;
-    if (question.blocks) showBlocks();
+    if (question.typing) showTyping();
+    else if (question.blocks) showBlocks();
     else if (question.pairs) showMatch();
     else showOptions();
     view.prompt.replaceChildren(...[question.prompt].flat());
@@ -208,6 +210,16 @@ export function mountGame(main, config) {
       grade(order, correct);
     }, question.board);
     view.options.className = 'builder';
+    view.options.replaceChildren(...view.board.nodes);
+  }
+
+  // A question with `typing` ({ target, guide }) is answered on the practice keyboard; `picked` is then the wrong keys pressed.
+  function showTyping() {
+    view.board = typingBoard(question.typing.target, (slips, clean) => {
+      if (phase !== 'question') return;
+      grade(slips, clean);
+    }, question.typing);
+    view.options.className = 'typing';
     view.options.replaceChildren(...view.board.nodes);
   }
 
@@ -290,7 +302,7 @@ export function mountGame(main, config) {
     return [
       'Something looks wrong in Hangul Quest:',
       `Question: ${question.review.q}`,
-      `Choices: ${(question.blocks ?? question.pairs?.map(({ left, right }) => `${left} = ${right}`) ?? question.options.map(({ value }) => value)).join(' / ')}`,
+      `Choices: ${(question.blocks ?? (question.typing && ['the practice keyboard']) ?? question.pairs?.map(({ left, right }) => `${left} = ${right}`) ?? question.options.map(({ value }) => value)).join(' / ')}`,
       `I picked: ${[picked].flat(2).join(' ')}`,
       `The app says: ${question.answer}`,
       `ID: ${question.key}`,
@@ -411,8 +423,8 @@ export function mountGame(main, config) {
   // Number keys answer. Enter starts the round or continues, unless a button or link has focus and handles it itself.
   function onKey(event) {
     if (event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
-    if (phase === 'question' && (question.blocks || question.pairs)) {
-      if (view.board.press(event.key)) event.preventDefault();
+    if (phase === 'question' && (question.blocks || question.pairs || question.typing)) {
+      if (view.board.press(event.key, event)) event.preventDefault();
       else if (question.blocks && event.key === 'Enter' && !isControl(event.target)) view.board.check();
       return;
     }

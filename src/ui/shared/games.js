@@ -250,4 +250,13 @@ export const TOOLS = [
   },
 ];
 
-export const entry = (id) => [...GAMES, ...HALLYU, LEARN, ...LIBRARY, ...FRIENDS, ...TOOLS].find((item) => item.id === id);
+// Typing practice. It has stages of its own, so it is not in the list of ten-question games.
+export const KEYBOARD = {
+  id: 'keyboard',
+  href: '#/keyboard',
+  title: 'Korean Keyboard',
+  blurb: 'Find the letters on a Korean keyboard and type real words.',
+  format: `${ROUND_SIZE} words a round`,
+};
+
+export const entry = (id) => [...GAMES, ...HALLYU, KEYBOARD, LEARN, ...LIBRARY, ...FRIENDS, ...TOOLS].find((item) => item.id === id);

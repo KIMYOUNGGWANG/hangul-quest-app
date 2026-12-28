@@ -23,6 +23,7 @@ import { recall as recallCheer } from '../cheers.js';
 import { recall as recallTitle } from '../titles.js';
 import { recall as recallTicket } from '../tickets.js';
 import { recall as recallStreet } from '../street.js';
+import { recall as recallKeyboard } from '../keyboard.js';
 import { h } from './dom.js';
 
 // Questions from different games are mixed, so each one says what to do. Particle Rush questions already do.
@@ -49,6 +50,7 @@ const SOURCES = {
   titles: { recall: recallTitle },
   tickets: { recall: recallTicket, task: 'Read the ticket, then answer.' },
   street: { recall: recallStreet, task: 'Read the sign, then answer.' },
+  keyboard: { recall: recallKeyboard, task: 'Type it on the keyboard.' },
   'politeness-ladder': { recall: recallSituation, task: 'Pick the form that fits the situation.' },
   hangul: { recall: recallLetter, task: 'Pick how this is read.' },
   'nuance-cards': { recall: recallCard, task: 'Pick what fits the blank.' },

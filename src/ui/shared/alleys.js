@@ -1,9 +1,10 @@
+import { STAGES } from '../../data/keyboard.js';
 import { STEPS } from '../../data/letters.js';
 import { CARDS } from '../../data/similar.js';
 import { SPEEDS } from '../../data/speeds.js';
 import { STORIES } from '../../data/stories.js';
 import { dueBySign } from '../../engine/flicker.js';
-import { GAMES, HALLYU, LEARN, LIBRARY } from './games.js';
+import { GAMES, HALLYU, KEYBOARD, LEARN, LIBRARY } from './games.js';
 
 // Home is four alleys, one per level. Each sign is a game that already exists; finishing it lights the sign.
 // A sign's light: 0 off, 1 lit (finished once), 2 shining (played well).
@@ -35,6 +36,19 @@ const step = ({ id, title, sample }) => ({
   light: (state) => (!state.hangul.includes(id) ? OFF : (state.best[`${LEARN.id}/${id}`] ?? 0) >= SHINE_AT ? SHINING : LIT),
 });
 
+// The keyboard sign lights when all five typing stages were played, and shines when each was typed well.
+const keyboard = {
+  id: KEYBOARD.id,
+  href: KEYBOARD.href,
+  title: KEYBOARD.title,
+  ko: 'ㅂ ㅈ ㄷ ㄱ ㅅ',
+  light(state) {
+    const ids = STAGES.map((stage) => `${KEYBOARD.id}/${stage.id}`);
+    if (!ids.every((id) => state.done.includes(id))) return OFF;
+    return ids.every((id) => (state.best[id] ?? 0) >= SHINE_AT) ? SHINING : LIT;
+  },
+};
+
 export const ALLEYS = [
   {
     id: 'hangul',
@@ -42,7 +56,7 @@ export const ALLEYS = [
     ko: '한글',
     time: 'dusk',
     blurb: 'Read Korean letters from zero.',
-    signs: [...STEPS.map(step), game('loanwords', '햄버거')],
+    signs: [...STEPS.map(step), game('loanwords', '햄버거'), keyboard],
   },
   {
     id: 'words',
