@@ -2230,6 +2230,221 @@ main {
   font-size: var(--text-sm);
 }
 
+/* ---------- Stroke order ---------- */
+.stroke-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stroke-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.stroke-card__box {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--radius-md);
+  background: var(--paper, transparent);
+}
+
+.stroke-card__name {
+  font: var(--w-black) var(--text-lg) / 1 var(--font-ko);
+}
+
+.stroke-card__steps {
+  margin: 0;
+  padding-left: 1.2em;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.stroke-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.stroke-art__stroke {
+  --pen: var(--ink);
+}
+
+.stroke-art__stroke[data-n='1'] {
+  --pen: #c2410c;
+}
+
+.stroke-art__stroke[data-n='2'] {
+  --pen: #1d4ed8;
+}
+
+.stroke-art__stroke[data-n='3'] {
+  --pen: #15803d;
+}
+
+.stroke-art__stroke[data-n='4'] {
+  --pen: #7e22ce;
+}
+
+.stroke-art__line,
+.stroke-art__head {
+  fill: none;
+  stroke: var(--pen);
+  stroke-width: calc(4 * var(--thin, 1));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stroke-art__dot {
+  fill: var(--pen);
+}
+
+.stroke-art__num {
+  fill: #fff;
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.done--pencil {
+  color: var(--accent);
+}
+
+.sign__pencil {
+  font: var(--w-bold) var(--text-xs, 0.75rem) / 1 var(--font-display);
+  opacity: 0.85;
+}
+
+/* ---------- Writing by hand ---------- */
+.writing__stage {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+}
+
+.writing > .hint {
+  margin-top: var(--space-4);
+}
+
+.writing__progress {
+  color: var(--ink-soft);
+  font-weight: var(--w-bold);
+}
+
+.writing__task {
+  text-align: center;
+}
+
+.writing__letter {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  font: var(--w-black) var(--text-2xl, 2rem) / 1 var(--font-ko);
+}
+
+.writing__sound {
+  color: var(--ink-soft);
+  font: var(--w-bold) var(--text-md, 1rem) / 1 var(--font-display);
+}
+
+.writing__result {
+  min-height: 1lh;
+}
+
+.pad {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+  width: min(100%, 20rem);
+}
+
+.pad__box {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  cursor: crosshair;
+  /* The finger writes here, so the page must not scroll or zoom under it. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pad[data-done] .pad__box {
+  border-color: var(--success-deep);
+}
+
+.pad__box path,
+.pad__box polyline {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pad__rule {
+  stroke: var(--line);
+  stroke-width: 0.6;
+  stroke-dasharray: 2 3;
+}
+
+.pad__ghost path {
+  stroke: var(--line);
+  stroke-width: calc(9 * var(--thin, 1));
+}
+
+.pad__path {
+  stroke: var(--accent-wash, var(--line));
+  stroke-width: calc(9 * var(--thin, 1));
+}
+
+.pad__arrow {
+  stroke: var(--accent);
+  stroke-width: calc(3 * var(--thin, 1));
+}
+
+.pad__start,
+.pad__runner {
+  fill: var(--accent);
+}
+
+.pad__runner {
+  opacity: 0.55;
+}
+
+.pad__done path {
+  stroke: var(--ink);
+  stroke-width: calc(7 * var(--thin, 1));
+}
+
+.pad__drawn {
+  stroke: var(--accent);
+  stroke-width: calc(5 * var(--thin, 1));
+}
+
+.pad__drawn[data-wrong] {
+  stroke: var(--error-deep);
+  opacity: 0;
+  transition: opacity var(--dur-slow, 0.5s) var(--ease-out, ease-out) 0.25s;
+  animation: shake var(--dur-slow) var(--ease-out);
+}
+
+.pad__status {
+  min-height: 2lh;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
 .examples {
   display: flex;
   flex-wrap: wrap;
