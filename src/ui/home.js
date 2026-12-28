@@ -16,6 +16,7 @@ import { SIGN_ROUND } from '../engine/sign.js';
 import { keptSigns } from './sign.js';
 import { DAILY_ROUND, FRIENDS, LIBRARY, ROUND_SIZE, TOOLS } from './shared/games.js';
 import { icon } from './shared/icons.js';
+import { residentHref, residentOf, standing, windowId } from './shared/residents.js';
 import { mayBeErased, onHomeScreen } from './shared/install.js';
 import { pick } from './shared/random.js';
 import { sfx, soundOn, toggleSound } from './shared/sfx.js';
@@ -217,6 +218,38 @@ function friendsBlock(state) {
   );
 }
 
+// Flickering lights of an alley: its signs and its resident's window.
+const flickerCount = (state, alley, due) => flickering(state, alley, due) + (due.has(windowId(residentOf(alley.id) ?? { id: '' })) ? 1 : 0);
+
+// The window of the alley's resident. It is dark until the first part of their story opens.
+function residentWindow(alley, state, due) {
+  const resident = residentOf(alley.id);
+  if (!resident) return null;
+  const fix = due.get(windowId(resident))?.length ?? 0;
+  const { open, parts, read, fresh } = standing(resident, state);
+  const where = `${resident.place} · ${resident.name}`;
+  if (open === 0) {
+    return h(
+      'p',
+      { class: 'resident resident--dark' },
+      h('span', { class: 'resident__where', lang: 'ko' }, where),
+      h('span', { class: 'resident__note' }, `${resident.en} lives here. Light a sign to hear the story.`),
+    );
+  }
+  return h(
+    'a',
+    {
+      class: `resident${fix > 0 ? ' sign--flicker' : ''}`,
+      href: residentHref(resident),
+      'aria-label': `${resident.en} at ${resident.placeEn}: ${read} of ${parts.length} parts read${fresh ? ', a new part is open' : ''}.${fix > 0 ? ` The light flickers: ${count(fix, 'question')} to fix.` : ''}`,
+    },
+    fresh && h('span', { class: 'resident__bubble', lang: 'ko', 'aria-hidden': 'true' }, '새 이야기'),
+    h('span', { class: 'resident__where', lang: 'ko', 'aria-hidden': 'true' }, where),
+    h('span', { class: 'resident__note', 'aria-hidden': 'true' }, fresh ? `New: ${fresh.story.en}` : `${resident.en}’s story · ${read}/${parts.length} read`),
+    fix > 0 && h('span', { class: 'sign__fix', 'aria-hidden': 'true' }, `${fix} to fix`),
+  );
+}
+
 // The alley block: level buttons, the street with its signs, and the one button that says where to go next.
 function alleyBlock(onPick) {
   const state = getState();
@@ -244,7 +277,7 @@ function alleyBlock(onPick) {
           { class: 'btn btn--small level', type: 'button', 'aria-pressed': String(item === alley), onclick: () => onPick(item.id) },
           h('span', { class: 'level__name' }, `${index + 1} ${item.title}`),
           // The alley on screen shows its own flickering signs, so only the other alleys need the dot.
-          item !== alley && flickering(state, item, due) > 0 && h('span', { class: 'level__flicker', role: 'img', 'aria-label': `${count(flickering(state, item, due), 'sign')} flickering` }),
+          item !== alley && flickerCount(state, item, due) > 0 && h('span', { class: 'level__flicker', role: 'img', 'aria-label': `${count(flickerCount(state, item, due), 'light')} flickering` }),
           h('span', { class: 'level__lit num' }, `${walk(state, item).lit}/${item.signs.length}`),
         ),
       ),
@@ -254,6 +287,7 @@ function alleyBlock(onPick) {
       { class: 'alley', 'data-time': alley.time },
       h('p', { class: 'alley__name', lang: 'ko', 'aria-hidden': 'true' }, `${alley.ko} 골목`),
       h('ol', { class: 'alley__signs' }, signs.map((sign, index) => signNode(sign, index, { next, before: signs[index - 1], due }))),
+      residentWindow(alley, state, due),
     ),
     h(
       'div',

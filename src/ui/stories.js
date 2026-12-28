@@ -49,7 +49,7 @@ function wordButton([word, gloss]) {
   return button;
 }
 
-function storyLine(line) {
+export function storyLine(line) {
   return h(
     'li',
     { class: 'story__line' },
@@ -73,11 +73,12 @@ function read(main, story) {
   return { title: story.en, back: LIST, unmount: stopSpeaking };
 }
 
-function question(story, index) {
+// `source` is the review name the question is saved under: the Mini Stories game, or a resident's story.
+export function question(story, index, source = info.id) {
   const { ask, from, options, answer } = story.quiz[index];
   const lines = from.map((line) => story.lines[line]);
   return {
-    key: `${info.id}:${story.id}|${index}`,
+    key: `${source}:${story.id}|${index}`,
     prompt: [lines.map(({ text }) => h('p', { class: 'prompt__ko', lang: 'ko', 'data-size': 's' }, text)), h('p', { class: 'prompt__scene' }, ask)].flat(),
     options: shuffle(options).map((value) => ({ value, label: value })),
     answer,
