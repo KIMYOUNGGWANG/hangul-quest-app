@@ -170,6 +170,7 @@ function parse(json) {
     stories: ids(saved.stories),
     done: ids(saved.done),
     skipped: ids(saved.skipped),
+    written: ids(saved.written),
     alley: text(saved.alley),
     signs: signList(saved.signs),
     sound: saved.sound !== false,
@@ -251,6 +252,20 @@ export function markMastered(cardId) {
 export function finishStep(stepId) {
   commit((state) => {
     if (!state.hangul.includes(stepId)) state.hangul.push(stepId);
+  });
+}
+
+// One letter written by hand counts toward today's goal. It earns no XP and does not touch the streak.
+export function wroteLetter() {
+  commit((state) => {
+    countToday(state);
+  });
+}
+
+// Every letter of a Learn Hangul step was written by hand.
+export function finishWriting(stepId) {
+  commit((state) => {
+    if (!state.written.includes(stepId)) state.written.push(stepId);
   });
 }
 
