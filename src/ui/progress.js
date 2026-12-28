@@ -3,7 +3,8 @@ import { DAILY_GOALS, badgeStatus, getState, isPersistent, setDailyGoal } from '
 import { backupSection } from './backup.js';
 import { h } from './shared/dom.js';
 import { STAGES } from '../data/keyboard.js';
-import { GAMES, HALLYU, KEYBOARD, ROUND_SIZE } from './shared/games.js';
+import { SETS } from '../data/speak.js';
+import { GAMES, HALLYU, KEYBOARD, ROUND_SIZE, SPEAK } from './shared/games.js';
 import { icon } from './shared/icons.js';
 import { announce } from './shared/notify.js';
 import { count, goalMeter, levelMeter, stamp, streakFact } from './shared/widgets.js';
@@ -77,6 +78,10 @@ const TYPING = STAGES.map((stage) => ({
   href: `${KEYBOARD.href}/${stage.id}`,
   best: (count) => `${count} of ${ROUND_SIZE}`,
 }));
+
+// Speaking is self-rated, so it shows the sets practiced, not a score.
+const SPEAKING = { ...SPEAK, best: (count) => `${count} of ${SETS.length} sets practiced` };
+const setsPracticed = (state) => SETS.filter((set) => state.done.includes(`${SPEAK.id}/${set.id}`)).length;
 
 function bestItem(game, best) {
   return h(
@@ -166,7 +171,7 @@ export function mount(main, [part] = []) {
         'section',
         { class: 'section' },
         h('h2', { class: 'section-title' }, 'Best scores'),
-        h('ul', { class: 'bests' }, [...GAMES, ...HALLYU, ...TYPING].map((game) => bestItem(game, state.best[game.id] ?? 0))),
+        h('ul', { class: 'bests' }, [...[...GAMES, ...HALLYU, ...TYPING].map((game) => bestItem(game, state.best[game.id] ?? 0)), bestItem(SPEAKING, setsPracticed(state))]),
       ),
       backupSection(restored),
     ),
