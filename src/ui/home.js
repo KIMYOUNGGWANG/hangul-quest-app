@@ -10,7 +10,7 @@ import { pronounce } from '../engine/pronounce.js';
 import { dueKeys, nextDue } from '../engine/review.js';
 import { weakSpots } from '../engine/skills.js';
 import { closeTip, getState, isPersistent, setAlley } from '../store.js';
-import { ALLEYS, LIT, OFF, SHINING, currentAlley, walk } from './shared/alleys.js';
+import { ALLEYS, LIT, OFF, SHINING, currentAlley, flickering, flickers, walk } from './shared/alleys.js';
 import { h, mixed } from './shared/dom.js';
 import { SIGN_ROUND } from '../engine/sign.js';
 import { keptSigns } from './sign.js';
@@ -143,7 +143,9 @@ const seen = new Map();
 
 const LIGHT_NAMES = { [OFF]: 'off', [LIT]: 'lit', [SHINING]: 'shining' };
 
-function signNode(sign, index, { next, before }) {
+function signNode(sign, index, { next, before, due }) {
+  // Questions missed here that came back today. Only a lit sign flickers: an unlit one has nothing to forget yet.
+  const fix = sign.light > OFF ? (due.get(sign.id)?.length ?? 0) : 0;
   const isNext = sign === next;
   const state = !sign.open ? 'locked' : isNext ? 'next' : LIGHT_NAMES[sign.light];
   const label = { locked: 'Locked', next: 'Start here', off: 'Open', lit: 'Lit', shining: 'Shining' }[state];
@@ -159,14 +161,15 @@ function signNode(sign, index, { next, before }) {
     h(
       sign.open ? 'a' : 'span',
       {
-        class: `tile sign sign--${state}${fresh ? ' sign--fresh' : ''}`,
+        class: `tile sign sign--${state}${fresh ? ' sign--fresh' : ''}${fix > 0 ? ' sign--flicker' : ''}`,
         href: sign.open ? sign.href : null,
-        'aria-label': `Sign ${index + 1}, ${sign.title}, ${said}${pencil ? ' Its letters were written by hand.' : ''}`,
+        'aria-label': `Sign ${index + 1}, ${sign.title}, ${said}${pencil ? ' Its letters were written by hand.' : ''}${fix > 0 ? ` The light flickers: ${count(fix, 'question')} to fix.` : ''}`,
       },
       h('span', { class: 'sign__ko', lang: 'ko', 'aria-hidden': 'true' }, sign.ko),
       h('span', { class: 'sign__title', 'aria-hidden': 'true' }, `${index + 1}. ${sign.title}`),
       h('span', { class: 'sign__state', 'aria-hidden': 'true' }, sign.light === SHINING && '★ ', label),
       pencil && h('span', { class: 'sign__pencil', 'aria-hidden': 'true' }, '✎ Written'),
+      fix > 0 && h('span', { class: 'sign__fix', 'aria-hidden': 'true' }, `${fix} to fix`),
     ),
   );
 }
@@ -175,6 +178,7 @@ function signNode(sign, index, { next, before }) {
 function friendsBlock(state) {
   const kept = keptSigns(state);
   if (kept.length === 0) return null;
+  const due = flickers(state);
   return h(
     'section',
     { class: 'friends', 'aria-labelledby': 'friends-title' },
@@ -190,15 +194,21 @@ function friendsBlock(state) {
         seen.set(id, light);
         const label = { [OFF]: 'Open', [LIT]: `Lit · ${best}/${SIGN_ROUND}`, [SHINING]: `★ Shining · ${best}/${SIGN_ROUND}` }[light];
         const by = sign.from ? ` from ${sign.from}` : '';
+        const fix = light > OFF ? (due.get(id)?.length ?? 0) : 0;
         return h(
           'li',
           {},
           h(
             'a',
-            { class: `tile sign sign--${LIGHT_NAMES[light]}${fresh ? ' sign--fresh' : ''}`, href, 'aria-label': `${sign.name}${by}, ${light === OFF ? 'not lit yet' : LIGHT_NAMES[light]}.` },
+            {
+              class: `tile sign sign--${LIGHT_NAMES[light]}${fresh ? ' sign--fresh' : ''}${fix > 0 ? ' sign--flicker' : ''}`,
+              href,
+              'aria-label': `${sign.name}${by}, ${light === OFF ? 'not lit yet' : LIGHT_NAMES[light]}.${fix > 0 ? ` The light flickers: ${count(fix, 'question')} to fix.` : ''}`,
+            },
             h('span', { class: 'sign__ko', lang: 'ko', 'aria-hidden': 'true' }, sign.items[0].ko),
             h('span', { class: 'sign__title', 'aria-hidden': 'true' }, sign.name),
             h('span', { class: 'sign__state', 'aria-hidden': 'true' }, sign.from ? `${sign.from} · ${label}` : label),
+            fix > 0 && h('span', { class: 'sign__fix', 'aria-hidden': 'true' }, `${fix} to fix`),
           ),
         );
       }),
@@ -212,6 +222,7 @@ function alleyBlock(onPick) {
   const state = getState();
   const alley = currentAlley(state);
   const { signs, lit, next, allOpen } = walk(state, alley);
+  const due = flickers(state);
   const number = ALLEYS.indexOf(alley) + 1;
   const following = ALLEYS[number % ALLEYS.length];
 
@@ -232,6 +243,8 @@ function alleyBlock(onPick) {
           'button',
           { class: 'btn btn--small level', type: 'button', 'aria-pressed': String(item === alley), onclick: () => onPick(item.id) },
           h('span', { class: 'level__name' }, `${index + 1} ${item.title}`),
+          // The alley on screen shows its own flickering signs, so only the other alleys need the dot.
+          item !== alley && flickering(state, item, due) > 0 && h('span', { class: 'level__flicker', role: 'img', 'aria-label': `${count(flickering(state, item, due), 'sign')} flickering` }),
           h('span', { class: 'level__lit num' }, `${walk(state, item).lit}/${item.signs.length}`),
         ),
       ),
@@ -240,7 +253,7 @@ function alleyBlock(onPick) {
       'div',
       { class: 'alley', 'data-time': alley.time },
       h('p', { class: 'alley__name', lang: 'ko', 'aria-hidden': 'true' }, `${alley.ko} 골목`),
-      h('ol', { class: 'alley__signs' }, signs.map((sign, index) => signNode(sign, index, { next, before: signs[index - 1] }))),
+      h('ol', { class: 'alley__signs' }, signs.map((sign, index) => signNode(sign, index, { next, before: signs[index - 1], due }))),
     ),
     h(
       'div',
