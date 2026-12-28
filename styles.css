@@ -1231,6 +1231,11 @@ main {
   padding-inline: var(--space-3);
 }
 
+/* The bonus alley's button takes a row of its own, under the four levels. */
+.level--bonus {
+  grid-column: 1 / -1;
+}
+
 .level[aria-pressed="true"] {
   --face: var(--ink);
   --face-ink: var(--surface);
@@ -1282,6 +1287,18 @@ main {
   --road: #5a5f80;
   --orb: #ffe9b8;
   --orb-at: 50% 3.4rem;
+}
+
+/* The bonus alley: neon at night. */
+.alley[data-time="neon"] {
+  --sky-top: #14082b;
+  --sky-low: #7a1f6b;
+  --wall: #1d1233;
+  --road: #33264d;
+  --orb: #ff8ad8;
+  --orb-at: 30% 2.3rem;
+  --lamp: #ffb3e6;
+  --lamp-deep: #b0277f;
 }
 
 .alley[data-time="day"] {
@@ -2382,6 +2399,46 @@ main {
 .sign__pencil {
   font: var(--w-bold) var(--text-xs, 0.75rem) / 1 var(--font-display);
   opacity: 0.85;
+}
+
+/* ---------- Ticket ---------- */
+/* A made-up concert ticket to read: a stub with a dashed tear line. */
+.ticket {
+  width: 100%;
+  max-width: 22rem;
+  padding: var(--space-3) var(--space-4);
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  text-align: left;
+}
+
+.ticket__title {
+  padding-bottom: var(--space-2);
+  border-bottom: 2px dashed var(--line);
+  font: var(--w-black) var(--text-md) / var(--lh-ko) var(--font-ko);
+}
+
+.ticket__rows {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+}
+
+.ticket__rows > div {
+  display: grid;
+  grid-template-columns: 3.5em 1fr;
+  gap: var(--space-3);
+}
+
+.ticket__rows dt {
+  color: var(--ink-soft);
+  font: var(--w-bold) var(--text-sm) / var(--lh-ko) var(--font-ko);
+}
+
+.ticket__rows dd {
+  margin: 0;
+  font: var(--w-bold) var(--text-sm) / var(--lh-ko) var(--font-ko);
 }
 
 /* ---------- Residents ---------- */
