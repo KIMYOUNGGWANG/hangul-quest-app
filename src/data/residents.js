@@ -1,6 +1,6 @@
 import { build } from './stories.js';
 
-// One resident lives in each alley. Their story comes in three parts that open as the alley's signs light up.
+// One resident lives in each alley, the bonus alley included. Their story comes in three parts that open as the alley's signs light up.
 // Nabi the cat, from the story '고양이 나비', wanders through all four. The notation is the one in stories.js.
 const LIST = [
   {
@@ -248,6 +248,69 @@ const LIST = [
           ['When did Nabi come home?', [0], ['In the evening', 'At dawn', 'At noon']],
           ['Where had Nabi been?', [3], ['The snack bar, the convenience store and the flower shop', 'The school', 'The park']],
           ['Who likes Nabi?', [5], ['Everyone in the alley', 'Only Grandma', 'Nobody']],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'yuna',
+    alley: 'hallyu',
+    name: '유나 씨',
+    en: 'Yuna',
+    place: '노래방',
+    placeEn: 'the singing room',
+    stories: [
+      {
+        id: 'yuna-1',
+        title: '노래방을 열어요',
+        en: 'Opening the singing room',
+        lines: [
+          ['유나 씨는=Yuna (topic)|노래방을=a singing room (object)|해요.=runs', 'Yuna runs a singing room.'],
+          ['저녁=evening|여섯=six|시에=at ... o’clock|문을=the door (object)|열어요.=opens', 'She opens at six in the evening.'],
+          ['방은=rooms (topic)|다섯=five|개예요.=there are', 'There are five rooms.'],
+          ['오늘=today|첫=the first|손님은=customer (topic)|외국=foreign country|학생이에요.=is a student', 'Today’s first customer is a student from abroad.'],
+          ['학생은=the student (topic)|한국=Korean|노래를=songs (object)|좋아해요.=likes', 'The student likes Korean songs.'],
+        ],
+        quiz: [
+          ['When does Yuna open?', [1], ['At six in the evening', 'At six in the morning', 'At ten at night']],
+          ['How many rooms are there?', [2], ['Five', 'Three', 'Six']],
+          ['Who is the first customer today?', [3], ['A student from abroad', 'The grandmother', 'A singer']],
+        ],
+      },
+      {
+        id: 'yuna-2',
+        title: '한 번 더',
+        en: 'One more time',
+        lines: [
+          ['학생이=the student (subject)|노래를=a song (object)|불러요.=sings', 'The student sings a song.'],
+          ['한=one|낱말이=word (subject)|어려워요.=is hard', 'One word is hard.'],
+          ['유나 씨가=Yuna (subject)|천천히=slowly|한=one|번=time|불러요.=sings', 'Yuna sings it once, slowly.'],
+          ['학생이=the student (subject)|따라=following|해요.=does', 'The student repeats it.'],
+          ['세=three|번째에=on the ... time|잘=well|돼요.=it works', 'On the third try it works.'],
+          ['두=two|사람은=people (topic)|손뼉을=hands (object)|쳐요.=clap', 'The two of them clap their hands.'],
+        ],
+        quiz: [
+          ['What is hard for the student?', [1], ['One word', 'The whole song', 'The microphone']],
+          ['How does Yuna sing it?', [2], ['Slowly', 'Fast', 'Loudly']],
+          ['When does it work?', [4], ['On the third try', 'On the first try', 'It never works']],
+        ],
+      },
+      {
+        id: 'yuna-3',
+        title: '나비도 팬이에요',
+        en: 'Nabi is a fan, too',
+        lines: [
+          ['밤에=at night|노란=yellow|고양이가=a cat (subject)|와요.=comes', 'At night a yellow cat comes.'],
+          ['고양이는=the cat (topic)|문=the door|앞에=in front of|앉아요.=sits', 'The cat sits in front of the door.'],
+          ['노래가=a song (subject)|나오면=when ... plays|귀를=its ears (object)|움직여요.=moves', 'When a song plays, it moves its ears.'],
+          ['하숙집=boarding house|할머니의=Grandma’s|고양이=cat|나비예요.=it is Nabi', 'It is Nabi, the cat of the grandmother at the boarding house.'],
+          ['“나비도=“Nabi too|노래를=songs (object)|좋아해요.”=likes”', '“Nabi likes songs, too.”'],
+          ['학생은=the student (topic)|내일도=tomorrow too|올 거예요.=will come', 'The student will come tomorrow, too.'],
+        ],
+        quiz: [
+          ['Where does the cat sit?', [1], ['In front of the door', 'On the stage', 'In room five']],
+          ['What does the cat do when a song plays?', [2], ['It moves its ears', 'It runs away', 'It sleeps']],
+          ['Whose cat is it?', [3], ['The grandmother’s at the boarding house', 'Yuna’s', 'The student’s']],
         ],
       },
     ],
